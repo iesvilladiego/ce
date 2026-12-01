@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consejo Escolar - IES Virgen de Villadiego (Peñaflor)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconografía -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- SheetJS (xlsx) para lectura de archivos Excel/CSV del censo electoral de Séneca -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; color: black !important; }
+            .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+        }
+        /* Scrollbar sutil */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+    <!-- ================= PWA ================= -->
+    <meta name="theme-color" content="#065f46">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Consejo Escolar">
+    <!-- =============== FIN PWA =============== -->
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Notificación Toast Flotante (Sustituye a alert/confirm) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Modal de Confirmación Personalizado -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirmar acción</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-6 leading-relaxed">¿Está seguro de realizar esta operación?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                <button id="confirmAcceptBtn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-emerald-700 hover:bg-emerald-800 transition shadow-sm">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE LOGIN (ACCESO IDEA) -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-emerald-700/20">
+            <!-- Cabecera Institucional Junta de Andalucía / Centro -->
+            <div class="bg-emerald-800 px-8 py-7 text-white text-center relative">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 mb-4 shadow-inner">
+                    <i class="fa-solid fa-school text-3xl text-emerald-200"></i>
+                </div>
+                <p class="text-xs uppercase tracking-widest text-emerald-200 font-semibold mb-1">Consejería de Desarrollo Educativo y F.P.</p>
+                <h1 class="text-xl font-bold tracking-tight">IES Virgen de Villadiego</h1>
+                <p class="text-sm text-emerald-100/90 mt-0.5">Peñaflor (Sevilla) · Gestión Consejo Escolar</p>
+            </div>
+
+            <div class="p-8">
+                <form id="loginForm" class="space-y-5">
+                    <div>
+                        <label for="loginIdea" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Usuario IdeA</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-id-badge"></i>
+                            </span>
+                            <input type="text" id="loginIdea" required placeholder="Ej. jgarcia123" autocomplete="username"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Contraseña</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password"
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none transition">
+                        </div>
+                    </div>
+
+                    <div id="loginError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation shrink-0"></i>
+                        <span id="loginErrorText">Credenciales incorrectas.</span>
+                    </div>
+
+                    <!-- Aviso diagnóstico de conexión con Firebase -->
+                    <div id="firebaseStatusBanner" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs space-y-1.5">
+                        <p class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-info text-blue-600"></i> Estado de conexión:</p>
+                        <p id="firebaseStatusText" class="leading-relaxed"></p>
+                    </div>
+
+                    <button type="submit" id="loginSubmitBtn"
+                        class="w-full py-3.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                        <span>Acceder al Sistema</span>
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+
+                <!-- Bloque de inicialización de primer administrador (se muestra automáticamente si no hay usuarios en Firebase) -->
+                <div id="initAdminBox" class="hidden mt-6 pt-5 border-t border-slate-200">
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900">
+                        <p class="font-bold mb-1 flex items-center gap-1.5"><i class="fa-solid fa-wand-magic-sparkles text-amber-600"></i> Primer acceso detectado</p>
+                        <p class="mb-3 text-amber-800">No existen usuarios registrados en la base de datos del centro. Cree el usuario Administrador inicial:</p>
+                        <button type="button" id="btnCreateDefaultAdmin" class="w-full py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition">
+                            Crear Admin inicial (IdeA: admin / admin123)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="appContainer" class="hidden flex-1 flex flex-col">
+        <!-- Barra Superior de Navegación -->
+        <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-30 no-print">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo y Nombre del Centro -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-700/80 border border-emerald-500/40 flex items-center justify-center shadow-inner">
+                            <i class="fa-solid fa-landmark text-emerald-200 text-lg"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-bold leading-tight">IES Virgen de Villadiego</h1>
+                            <p class="text-[11px] text-emerald-200 hidden sm:block">Consejo Escolar · Peñaflor (Sevilla)</p>
+                        </div>
+                    </div>
+
+                    <!-- Información del Usuario Activo y Cierre de Sesión -->
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden md:block">
+                            <p id="currentUserDisplay" class="text-sm font-semibold leading-none">Usuario</p>
+                            <span id="currentRoleBadge" class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-700 text-emerald-100">Rol</span>
+                        </div>
+                        <button id="btnLogout" title="Cerrar sesión" class="p-2.5 rounded-xl bg-emerald-800 hover:bg-red-700 text-emerald-100 hover:text-white transition flex items-center gap-2 text-xs font-medium">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span class="hidden sm:inline">Salir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pestañas de Navegación -->
+                <nav class="flex space-x-1 overflow-x-auto pb-2 pt-1 text-sm font-medium border-t border-emerald-800/80">
+                    <button data-tab="miembros" class="nav-tab active px-4 py-2 rounded-xl bg-white text-emerald-900 font-semibold shadow-sm transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-users"></i> Miembros del Consejo
+                    </button>
+                    <button data-tab="comisiones" class="nav-tab px-4 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-sitemap"></i> Comisiones y Funciones
+                    </button>
+                    <button data-tab="informes" class="nav-tab px-4 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-file-lines"></i> Informes y Competencias
+                    </button>
+                    <button id="navTabUsuarios" data-tab="usuarios" class="nav-tab hidden px-4 py-2 rounded-xl text-emerald-100 hover:bg-emerald-800/70 transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-user-shield"></i> Usuarios IdeA (Admin)
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Contenido Principal -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN 1: MIEMBROS DEL CONSEJO ESCOLAR    -->
+            <!-- ========================================== -->
+            <section id="tab-miembros" class="tab-content space-y-6">
+                
+                <!-- Panel Resumen de Composición Reglamentaria -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Composición del Consejo Escolar</h2>
+                            <p class="text-xs text-slate-500">Estructura oficial IES menos de 12 unidades · Curso 2026-2027</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <!-- Indicador Experto en Igualdad -->
+                            <div id="equalityStatusBadge" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 flex items-center gap-2">
+                                <i class="fa-solid fa-venus-mars text-purple-600"></i>
+                                <span id="equalityPersonName">Experto/a en Igualdad: Sin designar</span>
+                            </div>
+                            <!-- Botones solo visibles para ADMIN -->
+                            <div id="adminMemberActions" class="hidden flex flex-wrap gap-2">
+                                <button id="btnOpenImportCensus" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-file-excel"></i> Cargar Censo Excel (<span id="censusCountBadge">0</span>)
+                                </button>
+                                <button id="btnOpenAddMember" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-user-plus"></i> Nuevo Miembro
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tarjetas de Cupos por Sector -->
+                    <div id="sectorQuotasGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <!-- Se rellena dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Barra de Búsqueda y Filtros Rápidos -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row gap-3 items-center justify-between">
+                    <div class="relative w-full md:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="searchMemberInput" placeholder="Buscar por apellidos, nombre, DNI o correo..."
+                            class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <select id="filterSectorSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            <option value="ALL">Todos los sectores</option>
+                            <option value="Equipo Directivo">Equipo Directivo</option>
+                            <option value="Profesorado">Profesorado</option>
+                            <option value="Padres y Madres">Padres y Madres</option>
+                            <option value="Alumnado">Alumnado</option>
+                            <option value="PAS">PAS (Admón. y Servicios)</option>
+                            <option value="Ayuntamiento">Ayuntamiento</option>
+                        </select>
+                        <select id="filterStatusSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            <option value="ALL">Todos los estados</option>
+                            <option value="ACTIVOS">Solo Activos (Titulares)</option>
+                            <option value="RESERVA">Solo Reserva / Suplentes</option>
+                            <option value="CESADOS">Solo Cesados</option>
+                        </select>
+                        <select id="filterCommissionSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            <option value="ALL">Todas las comisiones</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tabla / Listado de Miembros -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                                    <th class="py-3.5 px-4">Apellidos y Nombre</th>
+                                    <th class="py-3.5 px-4">Sector / Cargo</th>
+                                    <th class="py-3.5 px-4">Votos / Estado</th>
+                                    <th class="py-3.5 px-4">Contacto</th>
+                                    <th class="py-3.5 px-4">Condición / Distinciones</th>
+                                    <th class="py-3.5 px-4">Comisiones Asignadas</th>
+                                    <th class="py-3.5 px-4 text-right admin-col hidden">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="membersTableBody" class="divide-y divide-slate-200 text-sm">
+                                <!-- Filas generadas dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="emptyMembersState" class="hidden py-12 text-center px-4">
+                        <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+                            <i class="fa-solid fa-users-slash"></i>
+                        </div>
+                        <p class="text-slate-700 font-semibold">No hay miembros registrados con los filtros actuales</p>
+                        <p class="text-xs text-slate-500 mt-1">Utilice el formulario manual o importe el acta PDF de resultados electorales.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN 2: COMISIONES Y FUNCIONES          -->
+            <!-- ========================================== -->
+            <section id="tab-comisiones" class="tab-content hidden space-y-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Comisiones del Consejo Escolar</h2>
+                            <p class="text-sm text-slate-500">Composición reglamentaria, funciones (Manual CODAPA / Normativa Andaluza) y miembros actuales en el centro.</p>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor de tarjetas de las 6 Comisiones -->
+                    <div id="commissionsDetailContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Se genera dinámicamente con información legal y miembros asignados -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN 3: INFORMES Y COMPETENCIAS         -->
+            <!-- ========================================== -->
+            <section id="tab-informes" class="tab-content hidden space-y-6">
+                <!-- Panel de Configuración del Informe -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 no-print">
+                    <h2 class="text-lg font-bold text-slate-900 mb-1">Generador de Informes Oficiales</h2>
+                    <p class="text-xs text-slate-500 mb-5">Seleccione el tipo de listado o documento institucional que desea generar e imprimir.</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Tipo de Informe</label>
+                            <select id="reportTypeSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                                <option value="FULL_COUNCIL">Pleno del Consejo Escolar (Completo)</option>
+                                <option value="BY_SECTOR">Filtrado por Sector Educativo</option>
+                                <option value="BY_COMMISSION">Filtrado por Comisión</option>
+                                <option value="FUNCTIONS">Competencias y Funciones del Consejo Escolar</option>
+                            </select>
+                        </div>
+
+                        <div id="reportSubFilterContainer" class="hidden">
+                            <label id="reportSubFilterLabel" class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Seleccione Filtro</label>
+                            <select id="reportSubFilterSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            </select>
+                        </div>
+
+                        <div class="flex items-center gap-2 py-2">
+                            <input type="checkbox" id="reportIncludeFunctionsCheck" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                            <label for="reportIncludeFunctionsCheck" class="text-xs font-medium text-slate-700 cursor-pointer">Anexar marco de funciones</label>
+                        </div>
+
+                        <div class="flex gap-2 justify-end">
+                            <button id="btnGenerateReport" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate"></i> Actualizar Vista
+                            </button>
+                            <button id="btnPrintReport" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-print"></i> Imprimir / PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vista Previa del Informe Imprimible -->
+                <div id="reportOutputArea" class="bg-white rounded-2xl p-8 shadow-sm border border-slate-200 print-container">
+                    <!-- Contenido dinámico del informe -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SECCIÓN 4: GESTIÓN DE USUARIOS (SOLO ADMIN)-->
+            <!-- ========================================== -->
+            <section id="tab-usuarios" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Formulario Creación de Usuario IdeA -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 h-fit">
+                        <h2 class="text-lg font-bold text-slate-900 mb-1">Alta de Usuario IdeA</h2>
+                        <p class="text-xs text-slate-500 mb-5">Registre credenciales para el acceso de miembros o administración.</p>
+
+                        <form id="createUserForm" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Usuario IdeA *</label>
+                                <input type="text" id="newUserIdea" required placeholder="Ej. mrodriguez45"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre Completo *</label>
+                                <input type="text" id="newUserFullName" required placeholder="Apellidos y Nombre"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Contraseña *</label>
+                                <input type="password" id="newUserPassword" required placeholder="Mínimo 6 caracteres" minlength="4"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nivel de Privilegio *</label>
+                                <select id="newUserRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                                    <option value="usuario">Usuario (Solo visualización e informes)</option>
+                                    <option value="admin">Administrador (Control total y gestión de usuarios)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-user-check"></i> Registrar Usuario
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Listado de Usuarios Registrados -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <h2 class="text-lg font-bold text-slate-900 mb-1">Usuarios Autorizados del Sistema</h2>
+                        <p class="text-xs text-slate-500 mb-5">Cuentas con acceso a la plataforma del Consejo Escolar.</p>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase text-slate-600">
+                                        <th class="py-3 px-4">Usuario IdeA</th>
+                                        <th class="py-3 px-4">Nombre</th>
+                                        <th class="py-3 px-4">Privilegio</th>
+                                        <th class="py-3 px-4 text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody" class="divide-y divide-slate-200 text-sm">
+                                    <!-- Filas dinámicas -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: AÑADIR / EDITAR MIEMBRO DEL CONSEJO ESCOLAR         -->
+    <!-- ========================================================== -->
+    <div id="memberModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 border border-slate-200 my-8">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i class="fa-solid fa-user-pen text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 id="memberModalTitle" class="text-lg font-bold text-slate-900">Alta de Miembro del Consejo</h3>
+                        <p class="text-xs text-slate-500">Complete la ficha reglamentaria del consejero/a</p>
+                    </div>
+                </div>
+                <button type="button" id="btnCloseMemberModal" class="text-slate-400 hover:text-slate-600 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="memberForm" class="space-y-4">
+                <input type="hidden" id="memberId">
+
+                <!-- Buscador rápido en el Censo Electoral cargado -->
+                <div id="censusQuickSearchBox" class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="memberCensusSearch" class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-magnifying-glass text-indigo-600"></i> Buscar en el Censo Electoral del Centro (por nombre o DNI)
+                        </label>
+                        <span id="censusHelperCounter" class="text-[11px] font-semibold text-indigo-700">0 personas en censo</span>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="memberCensusSearch" placeholder="Escriba apellidos, nombre o DNI para autocompletar..." autocomplete="off"
+                            class="w-full px-3.5 py-2 rounded-lg border border-indigo-300 text-sm bg-white focus:ring-2 focus:ring-indigo-600 outline-none">
+                        <div id="censusSearchDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-100">
+                            <!-- Resultados dinámicos -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Apellidos y Nombre *</label>
+                        <input type="text" id="memberFullName" required placeholder="Ej. Jiménez García, Carmelo"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">DNI / NIE</label>
+                        <input type="text" id="memberDni" placeholder="Ej. 12345678Z" maxlength="12"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Teléfono</label>
+                        <input type="tel" id="memberPhone" placeholder="Ej. 600 123 456"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Correo Electrónico</label>
+                        <input type="email" id="memberEmail" placeholder="correo@ejemplo.es"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Sector al que pertenece *</label>
+                        <select id="memberSector" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            <option value="Equipo Directivo">Equipo Directivo</option>
+                            <option value="Profesorado">Profesorado</option>
+                            <option value="Padres y Madres">Padres y Madres</option>
+                            <option value="Alumnado">Alumnado</option>
+                            <option value="PAS">PAS (Personal Admón. y Servicios)</option>
+                            <option value="Ayuntamiento">Ayuntamiento</option>
+                        </select>
+                    </div>
+
+                    <div id="directivoRoleWrapper">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cargo específico (si aplica)</label>
+                        <select id="memberSpecificRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
+                            <option value="">Representante del sector</option>
+                            <option value="Director/a (Presidencia)">Director/a (Presidencia)</option>
+                            <option value="Jefe/a de Estudios">Jefe/a de Estudios</option>
+                            <option value="Secretario/a (con voz y sin voto)">Secretario/a (con voz y sin voto)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Condición: Electo / Nato, Votos, Reserva y Cese -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <span class="text-xs font-bold uppercase text-slate-600">Condición:</span>
+                            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="memberCondition" value="Electo" checked class="text-emerald-600 focus:ring-emerald-500">
+                                <span>Miembro Electo</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                                <input type="radio" name="memberCondition" value="Nato" class="text-emerald-600 focus:ring-emerald-500">
+                                <span>Miembro Nato / Designado</span>
+                            </label>
+                        </div>
+
+                        <!-- Número de votos (visible cuando es Electo) -->
+                        <div id="votesInputWrapper" class="flex items-center gap-2">
+                            <label for="memberVotes" class="text-xs font-bold uppercase text-slate-600">Nº Votos:</label>
+                            <input type="number" id="memberVotes" min="0" value="0"
+                                class="w-24 px-3 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold text-right focus:ring-2 focus:ring-emerald-600 outline-none bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Situación en el Consejo (Titular / Reserva / Cese) -->
+                    <div class="pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <label id="reserveCheckWrapper" class="inline-flex items-center gap-2.5 text-sm font-medium text-sky-900 bg-sky-50 px-3 py-2 rounded-lg border border-sky-200 cursor-pointer">
+                            <input type="checkbox" id="memberIsReserve" class="w-4 h-4 text-sky-600 rounded border-sky-300 focus:ring-sky-500">
+                            <span>Miembro electo de Reserva (Suplente)</span>
+                        </label>
+
+                        <div class="flex items-center gap-2 bg-red-50/70 px-3 py-1.5 rounded-lg border border-red-200">
+                            <label for="memberCessationDate" class="text-xs font-semibold text-red-900 whitespace-nowrap">Fecha de cese:</label>
+                            <input type="date" id="memberCessationDate"
+                                class="w-full px-2 py-1 rounded border border-red-200 text-xs bg-white text-slate-800 focus:ring-2 focus:ring-red-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4">
+                        <!-- Check AMPA (solo relevante para Padres y Madres) -->
+                        <label id="ampaCheckWrapper" class="inline-flex items-center gap-2.5 text-sm font-medium text-amber-900 bg-amber-50 px-3 py-2 rounded-lg border border-amber-200 cursor-pointer">
+                            <input type="checkbox" id="memberIsAmpa" class="w-4 h-4 text-amber-600 rounded border-amber-300 focus:ring-amber-500">
+                            <span>Designación directa AMPA (1 plaza)</span>
+                        </label>
+
+                        <!-- Check Experto en Igualdad (solo 1 en todo el Consejo) -->
+                        <label class="inline-flex items-center gap-2.5 text-sm font-medium text-purple-900 bg-purple-50 px-3 py-2 rounded-lg border border-purple-200 cursor-pointer">
+                            <input type="checkbox" id="memberIsEquality" class="w-4 h-4 text-purple-600 rounded border-purple-300 focus:ring-purple-500">
+                            <span>Experto/a en Igualdad (Único en Consejo)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Comisiones a las que pertenece -->
+                <div id="commissionsAssignmentWrapper">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase">Comisiones a las que pertenece (Remisión a Comisión)</label>
+                        <span id="commissionsDisabledNote" class="hidden text-[11px] font-semibold text-red-600">No elegible para comisiones (Reserva o Cesado)</span>
+                    </div>
+                    <div id="memberCommissionsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <!-- Checkboxes generados dinámicamente -->
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" id="btnCancelMemberModal" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar Miembro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: CARGA Y CONSULTA DEL CENSO ELECTORAL (EXCEL SÉNECA) -->
+    <!-- ========================================================== -->
+    <div id="importCensusModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 border border-slate-200 my-8">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <i class="fa-solid fa-file-excel text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Censo Electoral del Centro (Excel de Séneca)</h3>
+                        <p class="text-xs text-slate-500">Cargue archivos exportados de Séneca (ej. DetCenProEle.xls) para buscar e incorporar miembros</p>
+                    </div>
+                </div>
+                <button type="button" id="btnCloseCensusModal" class="text-slate-400 hover:text-slate-600 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Zona de carga de archivos Excel -->
+            <div class="mb-5">
+                <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-indigo-300 border-dashed rounded-2xl cursor-pointer bg-indigo-50/50 hover:bg-indigo-50 transition">
+                    <div class="flex flex-col items-center justify-center pt-4 pb-5 text-center px-4">
+                        <i class="fa-solid fa-cloud-arrow-up text-2xl text-indigo-600 mb-1.5"></i>
+                        <p class="text-sm text-slate-700 font-semibold">Haga clic para seleccionar uno o varios archivos Excel (.xls, .xlsx, .csv)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Detecta automáticamente el sector (Profesorado, Familias, Alumnado, PAS), Nombre, DNI, Teléfono y Correo</p>
+                    </div>
+                    <input id="censusFileInput" type="file" accept=".xls,.xlsx,.csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple class="hidden" />
+                </label>
+            </div>
+
+            <!-- Buscador y tabla del censo cargado -->
+            <div class="space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="modalCensusSearchInput" placeholder="Filtrar censo cargado por nombre, DNI o sector..."
+                            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-600 outline-none">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="modalCensusStats" class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl">0 registros</span>
+                        <button type="button" id="btnClearCensus" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 transition">
+                            Vaciar Censo
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[45vh] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-100 sticky top-0 border-b border-slate-200 text-slate-600 uppercase font-bold">
+                            <tr>
+                                <th class="py-2.5 px-3">Apellidos y Nombre</th>
+                                <th class="py-2.5 px-3">DNI / NIE</th>
+                                <th class="py-2.5 px-3">Sector Detectado</th>
+                                <th class="py-2.5 px-3">Contacto</th>
+                                <th class="py-2.5 px-3 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="censusModalTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-slate-400 italic">No hay registros en el censo. Suba un archivo Excel de Séneca para comenzar.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-5 mt-5 border-t border-slate-200">
+                <button type="button" id="btnCancelCensusModal" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- LÓGICA DE APLICACIÓN Y CONEXIÓN FIREBASE (ES MODULE)       -->
+    <!-- ========================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getDatabase, ref as rtdbRef, set as rtdbSet, push as rtdbPush, update as rtdbUpdate, remove as rtdbRemove, onValue as rtdbOnValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // Configuración Firebase facilitada para el IES Virgen de Villadiego
+        const userProvidedConfig = {
+            apiKey: "AIzaSyAZrgrH46VBv56E9i8MUzwtxyoQf8t7He0",
+            authDomain: "iesvdv-96a18.firebaseapp.com",
+            databaseURL: "https://iesvdv-96a18-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "iesvdv-96a18",
+            storageBucket: "iesvdv-96a18.firebasestorage.app",
+            messagingSenderId: "526669274609",
+            appId: "1:526669274609:web:dc4e885cff4732b6467850",
+            measurementId: "G-7G6NGRHW29"
+        };
+
+        // Uso de entorno o configuración del centro
+        const firebaseConfig = (typeof __firebase_config !== 'undefined') ? JSON.parse(__firebase_config) : userProvidedConfig;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'iesvdv-96a18';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const rtdb = getDatabase(app);
+
+        // Modo de almacenamiento activo: 'firestore' | 'rtdb' | 'local'
+        let storageMode = 'firestore';
+
+        // Colecciones compatibles con las reglas actuales de Firebase del centro (iesvdv-96a18)
+        // Se usa un campo 'appSource: "consejo_escolar"' para no interferir con otras apps del centro (ej. EsCuatroCero)
+        const APP_TAG = 'consejo_escolar_iesvdv';
+        const getMembersCol = () => collection(db, 'users');
+        const getMemberDoc = (id) => doc(db, 'users', id);
+        const getUsersCol = () => collection(db, 'users');
+        const getUserDoc = (id) => doc(db, 'users', id);
+
+        // Capa unificada de persistencia (Firestore -> Realtime DB -> LocalStorage)
+        const DataStore = {
+            async addUser(data) {
+                const payload = { ...data, appSource: APP_TAG, recordType: 'user' };
+                if (storageMode === 'firestore') {
+                    return await addDoc(getUsersCol(), payload);
+                } else if (storageMode === 'rtdb') {
+                    const newRef = rtdbPush(rtdbRef(rtdb, 'consejo_usuarios'));
+                    return await rtdbSet(newRef, payload);
+                } else {
+                    const item = { id: crypto.randomUUID(), ...payload };
+                    allUsers.push(item);
+                    localStorage.setItem('iesvdv_users', JSON.stringify(allUsers));
+                    syncLocalState();
+                }
+            },
+            async deleteUser(id) {
+                if (storageMode === 'firestore') {
+                    return await deleteDoc(getUserDoc(id));
+                } else if (storageMode === 'rtdb') {
+                    return await rtdbRemove(rtdbRef(rtdb, `consejo_usuarios/${id}`));
+                } else {
+                    allUsers = allUsers.filter(u => u.id !== id);
+                    localStorage.setItem('iesvdv_users', JSON.stringify(allUsers));
+                    syncLocalState();
+                }
+            },
+            async addMember(data) {
+                const payload = { ...data, appSource: APP_TAG, recordType: 'member' };
+                if (storageMode === 'firestore') {
+                    return await addDoc(getMembersCol(), payload);
+                } else if (storageMode === 'rtdb') {
+                    const newRef = rtdbPush(rtdbRef(rtdb, 'consejo_miembros'));
+                    return await rtdbSet(newRef, payload);
+                } else {
+                    const item = { id: crypto.randomUUID(), ...payload };
+                    allMembers.push(item);
+                    localStorage.setItem('iesvdv_members', JSON.stringify(allMembers));
+                    syncLocalState();
+                }
+            },
+            async updateMember(id, data) {
+                if (storageMode === 'firestore') {
+                    return await updateDoc(getMemberDoc(id), data);
+                } else if (storageMode === 'rtdb') {
+                    return await rtdbUpdate(rtdbRef(rtdb, `consejo_miembros/${id}`), data);
+                } else {
+                    const idx = allMembers.findIndex(m => m.id === id);
+                    if (idx !== -1) allMembers[idx] = { ...allMembers[idx], ...data };
+                    localStorage.setItem('iesvdv_members', JSON.stringify(allMembers));
+                    syncLocalState();
+                }
+            },
+            async deleteMember(id) {
+                if (storageMode === 'firestore') {
+                    return await deleteDoc(getMemberDoc(id));
+                } else if (storageMode === 'rtdb') {
+                    return await rtdbRemove(rtdbRef(rtdb, `consejo_miembros/${id}`));
+                } else {
+                    allMembers = allMembers.filter(m => m.id !== id);
+                    localStorage.setItem('iesvdv_members', JSON.stringify(allMembers));
+                    syncLocalState();
+                }
+            }
+        };
+
+        function syncLocalState() {
+            const initBox = document.getElementById('initAdminBox');
+            if (allUsers.length === 0) initBox.classList.remove('hidden');
+            else initBox.classList.add('hidden');
+
+            // Ordenación: Sector -> Activos antes que Reserva -> Cesados al final -> Mayor número de votos -> Alfabético
+            allMembers.sort((a, b) => {
+                const secCmp = a.sector.localeCompare(b.sector);
+                if (secCmp !== 0) return secCmp;
+
+                const aCesado = Boolean(a.cessationDate);
+                const bCesado = Boolean(b.cessationDate);
+                if (aCesado !== bCesado) return aCesado ? 1 : -1;
+
+                const aRes = Boolean(a.isReserve);
+                const bRes = Boolean(b.isReserve);
+                if (aRes !== bRes) return aRes ? 1 : -1;
+
+                const votesDiff = (Number(b.votes) || 0) - (Number(a.votes) || 0);
+                if (votesDiff !== 0) return votesDiff;
+
+                return a.fullName.localeCompare(b.fullName);
+            });
+
+            if (currentUserSession?.role === 'admin') renderUsersTable();
+            refreshAllViews();
+        }
+
+        // Estado global de la aplicación
+        let firebaseUser = null;
+        let currentUserSession = null;
+        let allUsers = [];
+        let allMembers = [];
+        let schoolCensus = JSON.parse(localStorage.getItem('iesvdv_census') || '[]');
+
+        // Datos normativos según estructura IES Virgen de Villadiego y Manual CODAPA
+        const SECTOR_QUOTAS = [
+            { sector: 'Equipo Directivo', max: 3, desc: 'Dirección, Jefatura de Estudios y Secretaría' },
+            { sector: 'Profesorado', max: 6, desc: '6 profesores/as electos por el Claustro' },
+            { sector: 'Padres y Madres', max: 4, desc: '3 electos + 1 designación AMPA' },
+            { sector: 'Alumnado', max: 3, desc: '3 alumnos/as electos' },
+            { sector: 'PAS', max: 1, desc: '1 representante Personal Admón. y Servicios' },
+            { sector: 'Ayuntamiento', max: 1, desc: '1 concejal o representante municipal' }
+        ];
+
+        const COMISIONES_DATA = [
+            {
+                id: 'permanente',
+                nombre: 'Comisión Permanente',
+                composicion: 'Director/a, Jefe/a de Estudios, 1 Profesor/a, 1 Padre/Madre o representante legal del alumnado y 1 Alumno/a, elegidos por los representantes de cada sector en el Consejo Escolar.',
+                funciones: [
+                    'Llevar a cabo todas las actuaciones que le encomiende el Consejo Escolar.',
+                    'Informar al pleno del Consejo Escolar del trabajo y gestiones desarrolladas.'
+                ]
+            },
+            {
+                id: 'convivencia',
+                nombre: 'Comisión de Convivencia',
+                composicion: 'Director/a (Presidencia), Jefatura de Estudios, 2 Profesores/as, 2 Padres/Madres (incluyendo necesariamente al representante designado por la AMPA) y 2 Alumnos/as elegidos por cada sector.',
+                funciones: [
+                    'Canalizar las iniciativas de todos los sectores para mejorar la convivencia, el respeto mutuo y la cultura de paz.',
+                    'Adoptar medidas preventivas para garantizar los derechos de la comunidad educativa y el cumplimiento de las normas.',
+                    'Desarrollar iniciativas que eviten la discriminación y fomenten la integración del alumnado.',
+                    'Mediar en los conflictos planteados y realizar el seguimiento de los compromisos de convivencia suscritos.',
+                    'Conocer y valorar el cumplimiento efectivo de las correcciones y medidas disciplinarias impuestas.',
+                    'Dar cuenta al pleno del Consejo Escolar, al menos dos veces por curso, de las actuaciones realizadas.'
+                ]
+            },
+            {
+                id: 'seleccion_direccion',
+                nombre: 'Comisión de Selección de Director o Directora',
+                composicion: 'Representantes de la comunidad educativa (2 Padres/Madres —incluyendo representante AMPA—, 2 Alumnos/as a partir de 3º ESO, 1 representante PAS y Profesorado en número igual a la suma de los demás sectores) y el Inspector/a de Educación (Presidencia).',
+                funciones: [
+                    'Verificar que las candidaturas se presentan en plazo y cumplen los requisitos establecidos.',
+                    'Facilitar la difusión de los proyectos de dirección entre los sectores de la comunidad educativa.',
+                    'Valorar los proyectos de dirección y méritos académicos/profesionales conforme al baremo.',
+                    'Seleccionar la candidatura con mayor puntuación total y elevar propuesta a la Delegación Territorial.'
+                ]
+            },
+            {
+                id: 'evaluacion',
+                nombre: 'Equipo de Evaluación',
+                composicion: 'Equipo Directivo, Jefatura del Departamento de Formación, Evaluación e Innovación Educativa (FEIE) y un representante de cada uno de los distintos sectores de la comunidad educativa elegidos por el Consejo Escolar de entre sus miembros.',
+                funciones: [
+                    'Realizar la autoevaluación del funcionamiento del centro, programas desarrollados y procesos de enseñanza-aprendizaje.',
+                    'Analizar los resultados del alumnado y las medidas de prevención de dificultades de aprendizaje tomando como referente el Plan de Centro.',
+                    'Elaborar al finalizar cada curso escolar la Memoria de Autoevaluación con valoración de logros, dificultades y propuestas de mejora para su aprobación por el Consejo Escolar.'
+                ]
+            },
+            {
+                id: 'gratuidad_libros',
+                nombre: 'Comisión Permanente de Gratuidad de Libros de Texto',
+                composicion: 'Presidida por el Director/a o persona en quien delegue, contando al menos con 1 Profesor/a, 1 representante de Padres/Madres y 1 Alumno/a (los tutores/as participan a título consultivo).',
+                funciones: [
+                    'Gestionar y supervisar el Programa de Gratuidad de Libros de Texto del centro.',
+                    'Recoger, revisar y custodiar antes del 30 de junio los libros de texto reutilizables (vigencia de 4 años).',
+                    'Proponer la reposición de ejemplares deteriorados por uso ordinario, extraviados sin culpa o necesarios para alumnado repetidor.',
+                    'Requerir a los representantes legales la reposición del material en casos de deterioro culpable o malintencionado.'
+                ]
+            },
+            {
+                id: 'salud_riesgos',
+                nombre: 'Comisión de Salud y Riesgos Laborales',
+                composicion: 'Director/a (Presidencia), Secretario/a, 1 Profesor/a, 1 Padre/Madre, 1 representante del PAS y 1 Alumno/a (con asistencia del Coordinador/a del Plan de Salud Laboral con voz y sin voto).',
+                funciones: [
+                    'Promover acciones para facilitar el desarrollo e implantación del Plan Andaluz de Salud Laboral y Prevención de Riesgos Laborales.',
+                    'Supervisar la implantación y actualización del Plan de Autoprotección del centro.',
+                    'Diagnosticar necesidades formativas en autoprotección, primeros auxilios y prevención, solicitando formación al CEP.',
+                    'Determinar riesgos previsibles del centro y catalogar los recursos humanos y medios de protección ante emergencias.',
+                    'Proponer al Consejo Escolar medidas para mejorar la seguridad, salud y hábitos de vida saludable en el instituto.'
+                ]
+            }
+        ];
+
+        const COMPETENCIAS_CONSEJO_ESCOLAR = [
+            'a) Aprobar y evaluar el Plan de Centro (Proyecto Educativo, Reglamento de Organización y Funcionamiento y Proyecto de Gestión), sin perjuicio de las competencias del Claustro.',
+            'b) Aprobar el proyecto de presupuesto del centro y la justificación de la cuenta de gestión.',
+            'c) Conocer las candidaturas a la dirección y los proyectos de dirección presentados por las personas candidatas.',
+            'd) Participar en la selección del director o directora del centro en los términos establecidos en la normativa. Ser informado del nombramiento y cese de los demás miembros del equipo directivo y, en su caso, proponer la revocación por mayoría de dos tercios.',
+            'e) Decidir sobre la admisión del alumnado con sujeción a lo establecido en la normativa correspondiente.',
+            'f) Realizar el seguimiento de los compromisos educativos y de convivencia suscritos en el centro, para garantizar su efectividad y proponer medidas en caso de incumplimiento.',
+            'g) Conocer la resolución de conflictos disciplinarios y velar porque se atengan al Plan de Convivencia, pudiendo revisar medidas adoptadas ante conductas gravemente perjudiciales.',
+            'h) Proponer medidas e iniciativas que favorezcan la convivencia en el centro, la igualdad real y efectiva entre hombres y mujeres (impulsada por la persona designada al efecto) y la resolución pacífica de conflictos.',
+            'i) Reprobar a las personas que causen daños, injurias u ofensas al profesorado, previa instrucción de expediente y audiencia al interesado.',
+            'j) Promover la conservación y renovación de las instalaciones y equipo escolar y aprobar la obtención de recursos complementarios.',
+            'k) Fijar las directrices para la colaboración, con fines educativos y culturales, con las Administraciones locales, otros centros, entidades y organismos.',
+            'l) Analizar y valorar el funcionamiento general del centro, la evolución del rendimiento escolar y los resultados de las evaluaciones internas y externas.',
+            'm) Elaborar propuestas e informes, a iniciativa propia o a petición de la Administración competente, sobre el funcionamiento del centro y la mejora de la calidad de la gestión.',
+            'n) Aprobar el Plan de Autoprotección por mayoría absoluta, aprobar la selección de libros de texto y gestionar servicios complementarios y actividades extraescolares.'
+        ];
+
+        // ==========================================
+        // UTILIDADES DE INTERFAZ (TOAST Y CONFIRM)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-red-700 text-white border-red-500',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-xmark',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
+                <span class="flex-1 leading-snug">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    document.getElementById('confirmAcceptBtn').onclick = null;
+                    document.getElementById('confirmCancelBtn').onclick = null;
+                    resolve(result);
+                };
+
+                document.getElementById('confirmAcceptBtn').onclick = () => cleanup(true);
+                document.getElementById('confirmCancelBtn').onclick = () => cleanup(false);
+            });
+        }
+
+        // ==========================================
+        // INICIALIZACIÓN FIREBASE Y SUSCRIPCIONES
+        // ==========================================
+        function showFirebaseDiagnostic(msg, isError = false) {
+            const banner = document.getElementById('firebaseStatusBanner');
+            const text = document.getElementById('firebaseStatusText');
+            if (!banner || !text) return;
+            banner.classList.remove('hidden');
+            if (isError) {
+                banner.className = "p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-1.5";
+            } else {
+                banner.className = "p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1.5";
+            }
+            text.innerHTML = msg;
+        }
+
+        function startRealtimeDatabaseFallback() {
+            storageMode = 'rtdb';
+            let rtdbFailed = false;
+
+            rtdbOnValue(rtdbRef(rtdb, 'consejo_usuarios'), (snapshot) => {
+                const val = snapshot.val() || {};
+                allUsers = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+                showFirebaseDiagnostic(
+                    `Conectado mediante <b>Firebase Realtime Database</b>.`,
+                    false
+                );
+                syncLocalState();
+            }, () => {
+                if (!rtdbFailed) {
+                    rtdbFailed = true;
+                    startLocalStorageFallback();
+                }
+            });
+
+            rtdbOnValue(rtdbRef(rtdb, 'consejo_miembros'), (snapshot) => {
+                const val = snapshot.val() || {};
+                allMembers = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+                syncLocalState();
+            });
+        }
+
+        function startLocalStorageFallback() {
+            storageMode = 'local';
+            allUsers = JSON.parse(localStorage.getItem('iesvdv_users') || '[]');
+            allMembers = JSON.parse(localStorage.getItem('iesvdv_members') || '[]');
+            showFirebaseDiagnostic(
+                `<strong>Modo Local Activo (Navegador):</strong> Firebase devolvió <code>permission-denied</code>.<br>
+                Puedes usar la aplicación con normalidad ahora mismo.`,
+                false
+            );
+            syncLocalState();
+        }
+
+        function startFirestoreListeners() {
+            let fallbackTriggered = false;
+
+            // Escuchar colección permitida por las reglas del centro (/users) filtrando solo registros de esta app
+            onSnapshot(getUsersCol(), (snapshot) => {
+                storageMode = 'firestore';
+                const docs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .filter(item => item.appSource === APP_TAG);
+
+                allUsers = docs.filter(item => item.recordType === 'user');
+                allMembers = docs.filter(item => item.recordType === 'member');
+
+                document.getElementById('firebaseStatusBanner')?.classList.add('hidden');
+                syncLocalState();
+            }, (error) => {
+                console.warn("Firestore permission-denied, intentando Realtime Database...", error);
+                if (!fallbackTriggered && error.code === 'permission-denied') {
+                    fallbackTriggered = true;
+                    startRealtimeDatabaseFallback();
+                }
+            });
+        }
+
+        async function initApp() {
+            if (window.location.protocol === 'file:') {
+                showFirebaseDiagnostic(
+                    `Estás abriendo el archivo directamente (<code>file://</code>). Algunos navegadores bloquean Firebase en modo archivo.<br>
+                    <b>Solución recomendada:</b> Ábrelo usando un servidor local (ej. extensión <i>Live Server</i> en VS Code).`,
+                    false
+                );
+            }
+
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    firebaseUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    firebaseUser = cred.user;
+                }
+            } catch (err) {
+                firebaseUser = { uid: 'local-fallback' };
+            }
+
+            startFirestoreListeners();
+        }
+
+        // ==========================================
+        // SISTEMA DE AUTENTICACIÓN IDEA
+        // ==========================================
+        document.getElementById('btnCreateDefaultAdmin').addEventListener('click', async () => {
+            try {
+                await DataStore.addUser({
+                    idea: 'admin',
+                    nombre: 'Administrador IES Virgen de Villadiego',
+                    password: btoa('admin123'),
+                    role: 'admin',
+                    createdAt: new Date().toISOString()
+                });
+                showToast("Usuario administrador inicial creado (admin / admin123)", "success");
+                document.getElementById('loginIdea').value = 'admin';
+                document.getElementById('loginPassword').value = 'admin123';
+            } catch (e) {
+                console.error(e);
+                showToast(`Error (${e.code || 'BD'}): No se pudo crear el administrador.`, "error");
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ideaInput = document.getElementById('loginIdea').value.trim().toLowerCase();
+            const passInput = document.getElementById('loginPassword').value;
+            const errorBox = document.getElementById('loginError');
+            const errorText = document.getElementById('loginErrorText');
+
+            errorBox.classList.add('hidden');
+
+            if (storageMode === 'firestore' && allUsers.length === 0) {
+                try {
+                    const snap = await getDocs(getUsersCol());
+                    allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                } catch (err) {
+                    // Ya gestionado por fallback
+                }
+            }
+
+            const foundUser = allUsers.find(u => u.idea.toLowerCase() === ideaInput && u.password === btoa(passInput));
+
+            if (!foundUser) {
+                errorText.textContent = "Usuario IdeA o contraseña incorrectos.";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            // Iniciar sesión en la app
+            currentUserSession = foundUser;
+            applyRolePermissions();
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('appContainer').classList.remove('hidden');
+            showToast(`Bienvenido/a, ${foundUser.nombre}`, "success");
+            refreshAllViews();
+        });
+
+        document.getElementById('btnLogout').addEventListener('click', () => {
+            currentUserSession = null;
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('appContainer').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            showToast("Sesión cerrada correctamente.", "info");
+        });
+
+        function applyRolePermissions() {
+            if (!currentUserSession) return;
+            const isAdmin = currentUserSession.role === 'admin';
+
+            document.getElementById('currentUserDisplay').textContent = `${currentUserSession.nombre} (${currentUserSession.idea})`;
+            const badge = document.getElementById('currentRoleBadge');
+            badge.textContent = isAdmin ? 'Administrador' : 'Consulta / Usuario';
+            badge.className = isAdmin
+                ? 'inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-400 text-amber-950'
+                : 'inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-700 text-emerald-100';
+
+            // Visibilidad de pestaña de Usuarios y botones de edición
+            document.getElementById('navTabUsuarios').classList.toggle('hidden', !isAdmin);
+            document.getElementById('adminMemberActions').classList.toggle('hidden', !isAdmin);
+            document.querySelectorAll('.admin-col').forEach(el => el.classList.toggle('hidden', !isAdmin));
+
+            if (!isAdmin && !document.getElementById('tab-usuarios').classList.contains('hidden')) {
+                switchTab('miembros');
+            }
+        }
+
+        // ==========================================
+        // NAVEGACIÓN POR PESTAÑAS
+        // ==========================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-white', 'text-emerald-900', 'font-semibold', 'shadow-sm');
+                    btn.classList.remove('text-emerald-100', 'hover:bg-emerald-800/70');
+                } else {
+                    btn.classList.remove('bg-white', 'text-emerald-900', 'font-semibold', 'shadow-sm');
+                    btn.classList.add('text-emerald-100', 'hover:bg-emerald-800/70');
+                }
+            });
+
+            if (tabId === 'informes') generateReportView();
+            if (tabId === 'comisiones') renderCommissionsDetail();
+            if (tabId === 'usuarios') renderUsersTable();
+        }
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // ==========================================
+        // RENDERIZADO DE MIEMBROS Y CUPOS
+        // ==========================================
+        function refreshAllViews() {
+            renderSectorQuotas();
+            renderMembersTable();
+            renderCommissionsDetail();
+            if (!document.getElementById('tab-informes').classList.contains('hidden')) {
+                generateReportView();
+            }
+        }
+
+        function renderSectorQuotas() {
+            const grid = document.getElementById('sectorQuotasGrid');
+            grid.innerHTML = '';
+
+            SECTOR_QUOTAS.forEach(q => {
+                // Solo cuentan los miembros titulares activos (ni cesados ni en reserva)
+                const activeMembers = allMembers.filter(m => m.sector === q.sector && !m.cessationDate && !m.isReserve);
+                const reserveCount = allMembers.filter(m => m.sector === q.sector && !m.cessationDate && m.isReserve).length;
+                const count = activeMembers.length;
+                const isComplete = count === q.max;
+                const isOver = count > q.max;
+
+                let statusColor = 'border-slate-200 bg-slate-50/70';
+                let badgeColor = 'bg-slate-200 text-slate-700';
+                if (isComplete) {
+                    statusColor = 'border-emerald-200 bg-emerald-50/60';
+                    badgeColor = 'bg-emerald-600 text-white';
+                } else if (isOver) {
+                    statusColor = 'border-red-200 bg-red-50/60';
+                    badgeColor = 'bg-red-600 text-white';
+                }
+
+                // Detalle extra para Padres y Madres (3 electos + 1 AMPA)
+                let extraInfo = q.desc;
+                if (q.sector === 'Padres y Madres') {
+                    const ampaCount = activeMembers.filter(m => m.isAmpa).length;
+                    const electosCount = count - ampaCount;
+                    extraInfo = `Electos: ${electosCount}/3 · AMPA: ${ampaCount}/1`;
+                }
+                if (reserveCount > 0) {
+                    extraInfo += ` · Reserva: ${reserveCount}`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-xl border ${statusColor} flex flex-col justify-between transition`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-700 truncate">${q.sector}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeColor}">${count}/${q.max}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-snug">${extraInfo}</p>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Actualizar estado de Experto/a en Igualdad (solo entre activos titulares)
+            const equalityMember = allMembers.find(m => m.isEquality && !m.cessationDate && !m.isReserve);
+            const eqBadge = document.getElementById('equalityStatusBadge');
+            const eqText = document.getElementById('equalityPersonName');
+            if (equalityMember) {
+                eqBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-100 text-purple-900 border border-purple-300 flex items-center gap-2';
+                eqText.textContent = `Experto/a Igualdad: ${equalityMember.fullName} (${equalityMember.sector})`;
+            } else {
+                eqBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-2';
+                eqText.textContent = 'Experto/a Igualdad: Sin designar';
+            }
+        }
+
+        function renderMembersTable() {
+            const tbody = document.getElementById('membersTableBody');
+            const emptyState = document.getElementById('emptyMembersState');
+            const search = document.getElementById('searchMemberInput').value.toLowerCase();
+            const sectorFilter = document.getElementById('filterSectorSelect').value;
+            const statusFilter = document.getElementById('filterStatusSelect').value;
+            const commFilter = document.getElementById('filterCommissionSelect').value;
+            const isAdmin = currentUserSession?.role === 'admin';
+
+            const filtered = allMembers.filter(m => {
+                const matchSearch = m.fullName.toLowerCase().includes(search) ||
+                    (m.dni && m.dni.toLowerCase().includes(search)) ||
+                    (m.email && m.email.toLowerCase().includes(search)) ||
+                    (m.phone && m.phone.includes(search));
+                const matchSector = sectorFilter === 'ALL' || m.sector === sectorFilter;
+                const matchComm = commFilter === 'ALL' || (m.commissions && m.commissions.includes(commFilter));
+
+                const isCesado = Boolean(m.cessationDate);
+                const isReserva = Boolean(m.isReserve) && !isCesado;
+                let matchStatus = true;
+                if (statusFilter === 'ACTIVOS') matchStatus = !isCesado && !isReserva;
+                else if (statusFilter === 'RESERVA') matchStatus = isReserva;
+                else if (statusFilter === 'CESADOS') matchStatus = isCesado;
+
+                return matchSearch && matchSector && matchComm && matchStatus;
+            });
+
+            tbody.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(m => {
+                const isCesado = Boolean(m.cessationDate);
+                const isReserva = Boolean(m.isReserve) && !isCesado;
+
+                const tr = document.createElement('tr');
+                tr.className = isCesado
+                    ? 'bg-red-50/40 text-slate-500 transition'
+                    : (isReserva ? 'bg-sky-50/40 hover:bg-sky-50/80 transition' : 'hover:bg-slate-50/90 transition');
+
+                const commBadges = (m.commissions && m.commissions.length > 0 && !isCesado && !isReserva)
+                    ? m.commissions.map(cId => {
+                        const cObj = COMISIONES_DATA.find(c => c.id === cId);
+                        return `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 mr-1 mb-1">${cObj ? cObj.nombre : cId}</span>`;
+                    }).join('')
+                    : `<span class="text-xs text-slate-400 italic">${isCesado ? 'No elegible (cesado)' : (isReserva ? 'En reserva' : 'Sin comisión asignada')}</span>`;
+
+                const distinctions = [];
+                distinctions.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${m.condition === 'Nato' ? 'bg-slate-200 text-slate-800' : 'bg-blue-50 text-blue-800 border border-blue-200'}">${m.condition || 'Electo'}</span>`);
+                if (m.isAmpa) {
+                    distinctions.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300"><i class="fa-solid fa-star text-[9px]"></i> Designación AMPA</span>`);
+                }
+                if (m.isEquality && !isCesado) {
+                    distinctions.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-300"><i class="fa-solid fa-venus-mars text-[9px]"></i> Experto/a Igualdad</span>`);
+                }
+
+                // Columna Votos y Estado (Titular / Reserva / Cesado)
+                let statusHtml = '';
+                if (isCesado) {
+                    const fmtDate = new Date(m.cessationDate + 'T00:00:00').toLocaleDateString('es-ES');
+                    statusHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-100 text-red-800 border border-red-200"><i class="fa-solid fa-ban text-[9px]"></i> Cesado (${fmtDate})</span>`;
+                } else if (isReserva) {
+                    statusHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300"><i class="fa-solid fa-clock-rotate-left text-[9px]"></i> Reserva / Suplente</span>`;
+                } else {
+                    statusHtml += `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">Titular Activo</span>`;
+                }
+
+                if ((m.condition || 'Electo') === 'Electo') {
+                    statusHtml += `<div class="text-xs font-bold text-slate-700 mt-1"><i class="fa-solid fa-check-to-slot text-slate-400 mr-1"></i>${Number(m.votes) || 0} votos</div>`;
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4">
+                        <div class="font-semibold ${isCesado ? 'line-through text-slate-500' : 'text-slate-900'}">${m.fullName}</div>
+                        ${m.dni ? `<div class="text-xs font-mono text-slate-500 mt-0.5">DNI: ${m.dni}</div>` : ''}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="font-medium text-slate-800">${m.sector}</div>
+                        ${m.specificRole ? `<div class="text-xs text-emerald-700 font-medium">${m.specificRole}</div>` : ''}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        ${statusHtml}
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600 space-y-0.5">
+                        ${m.phone ? `<div><i class="fa-solid fa-phone text-slate-400 w-4"></i> ${m.phone}</div>` : ''}
+                        ${m.email ? `<div><i class="fa-solid fa-envelope text-slate-400 w-4"></i> ${m.email}</div>` : ''}
+                        ${(!m.phone && !m.email) ? '<span class="text-slate-400">-</span>' : ''}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex flex-wrap gap-1">${distinctions.join('')}</div>
+                    </td>
+                    <td class="py-3.5 px-4 max-w-xs">
+                        <div class="flex flex-wrap">${commBadges}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap ${isAdmin ? '' : 'hidden'}">
+                        ${isReserva ? `
+                            <button data-promote="${m.id}" title="Promocionar de Reserva a Titular" class="p-2 rounded-lg text-sky-700 hover:bg-sky-100 transition">
+                                <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                            </button>
+                        ` : ''}
+                        <button data-edit="${m.id}" title="Editar miembro" class="p-2 rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 transition">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button data-delete="${m.id}" title="Eliminar miembro" class="p-2 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Eventos de edición, promoción y borrado
+            if (isAdmin) {
+                tbody.querySelectorAll('[data-promote]').forEach(btn => {
+                    btn.addEventListener('click', () => handlePromoteReserve(btn.dataset.promote));
+                });
+                tbody.querySelectorAll('[data-edit]').forEach(btn => {
+                    btn.addEventListener('click', () => openEditMemberModal(btn.dataset.edit));
+                });
+                tbody.querySelectorAll('[data-delete]').forEach(btn => {
+                    btn.addEventListener('click', () => handleDeleteMember(btn.dataset.delete));
+                });
+            }
+        }
+
+        // Filtros en tiempo real
+        document.getElementById('searchMemberInput').addEventListener('input', renderMembersTable);
+        document.getElementById('filterSectorSelect').addEventListener('change', renderMembersTable);
+        document.getElementById('filterStatusSelect').addEventListener('change', renderMembersTable);
+        document.getElementById('filterCommissionSelect').addEventListener('change', renderMembersTable);
+
+        // ==========================================
+        // FORMULARIO ALTA / EDICIÓN DE MIEMBRO
+        // ==========================================
+        function initFormOptions() {
+            // Poblar checkboxes de comisiones en modal
+            const commBox = document.getElementById('memberCommissionsCheckboxes');
+            commBox.innerHTML = COMISIONES_DATA.map(c => `
+                <label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-white border border-transparent hover:border-slate-200 cursor-pointer transition">
+                    <input type="checkbox" name="memberComms" value="${c.id}" class="mt-0.5 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                    <span class="text-xs font-medium text-slate-800 leading-tight">${c.nombre}</span>
+                </label>
+            `).join('');
+
+            // Poblar filtro de comisiones en barra de búsqueda
+            const filterComm = document.getElementById('filterCommissionSelect');
+            COMISIONES_DATA.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                filterComm.appendChild(opt);
+            });
+        }
+
+        function toggleSectorSpecificFields() {
+            const sector = document.getElementById('memberSector').value;
+            const ampaWrap = document.getElementById('ampaCheckWrapper');
+            const dirWrap = document.getElementById('directivoRoleWrapper');
+            const cond = document.querySelector('input[name="memberCondition"]:checked')?.value || 'Electo';
+            const votesWrap = document.getElementById('votesInputWrapper');
+            const reserveWrap = document.getElementById('reserveCheckWrapper');
+
+            if (cond === 'Electo') {
+                votesWrap.classList.remove('hidden');
+                reserveWrap.classList.remove('hidden');
+            } else {
+                votesWrap.classList.add('hidden');
+                reserveWrap.classList.add('hidden');
+                document.getElementById('memberIsReserve').checked = false;
+            }
+
+            const isCesado = Boolean(document.getElementById('memberCessationDate').value);
+            const isReserva = document.getElementById('memberIsReserve').checked;
+            const commChecks = document.querySelectorAll('input[name="memberComms"]');
+            const commNote = document.getElementById('commissionsDisabledNote');
+
+            if (isCesado || isReserva) {
+                commNote.classList.remove('hidden');
+                commChecks.forEach(cb => {
+                    cb.checked = false;
+                    cb.disabled = true;
+                });
+            } else {
+                commNote.classList.add('hidden');
+                commChecks.forEach(cb => cb.disabled = false);
+            }
+
+            if (sector === 'Padres y Madres') {
+                ampaWrap.classList.remove('hidden');
+            } else {
+                ampaWrap.classList.add('hidden');
+                document.getElementById('memberIsAmpa').checked = false;
+            }
+
+            if (sector === 'Equipo Directivo') {
+                dirWrap.classList.remove('hidden');
+            } else {
+                dirWrap.classList.add('hidden');
+                document.getElementById('memberSpecificRole').value = '';
+            }
+        }
+
+        document.getElementById('memberSector').addEventListener('change', toggleSectorSpecificFields);
+        document.querySelectorAll('input[name="memberCondition"]').forEach(r => r.addEventListener('change', toggleSectorSpecificFields));
+        document.getElementById('memberIsReserve').addEventListener('change', toggleSectorSpecificFields);
+        document.getElementById('memberCessationDate').addEventListener('change', toggleSectorSpecificFields);
+
+        document.getElementById('btnOpenAddMember').addEventListener('click', () => {
+            document.getElementById('memberForm').reset();
+            document.getElementById('memberId').value = '';
+            document.getElementById('memberVotes').value = '0';
+            document.getElementById('memberCessationDate').value = '';
+            document.getElementById('memberCensusSearch').value = '';
+            document.getElementById('censusSearchDropdown').classList.add('hidden');
+            updateCensusCounters();
+            document.getElementById('memberModalTitle').textContent = 'Alta de Miembro del Consejo Escolar';
+            toggleSectorSpecificFields();
+            document.getElementById('memberModal').classList.remove('hidden');
+            document.getElementById('memberModal').classList.add('flex');
+        });
+
+        function openEditMemberModal(id) {
+            const m = allMembers.find(item => item.id === id);
+            if (!m) return;
+
+            document.getElementById('memberId').value = m.id;
+            document.getElementById('memberCensusSearch').value = '';
+            document.getElementById('censusSearchDropdown').classList.add('hidden');
+            updateCensusCounters();
+            document.getElementById('memberFullName').value = m.fullName;
+            document.getElementById('memberDni').value = m.dni || '';
+            document.getElementById('memberPhone').value = m.phone || '';
+            document.getElementById('memberEmail').value = m.email || '';
+            document.getElementById('memberSector').value = m.sector;
+            document.getElementById('memberSpecificRole').value = m.specificRole || '';
+
+            document.querySelectorAll('input[name="memberCondition"]').forEach(r => {
+                r.checked = (r.value === (m.condition || 'Electo'));
+            });
+
+            document.getElementById('memberVotes').value = Number(m.votes) || 0;
+            document.getElementById('memberIsReserve').checked = !!m.isReserve;
+            document.getElementById('memberCessationDate').value = m.cessationDate || '';
+            document.getElementById('memberIsAmpa').checked = !!m.isAmpa;
+            document.getElementById('memberIsEquality').checked = !!m.isEquality;
+
+            toggleSectorSpecificFields();
+
+            if (!m.cessationDate && !m.isReserve) {
+                document.querySelectorAll('input[name="memberComms"]').forEach(cb => {
+                    cb.checked = Array.isArray(m.commissions) && m.commissions.includes(cb.value);
+                });
+            }
+
+            document.getElementById('memberModalTitle').textContent = 'Editar Miembro del Consejo Escolar';
+            document.getElementById('memberModal').classList.remove('hidden');
+            document.getElementById('memberModal').classList.add('flex');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+            document.getElementById('memberModal').classList.remove('flex');
+        }
+
+        document.getElementById('btnCloseMemberModal').addEventListener('click', closeMemberModal);
+        document.getElementById('btnCancelMemberModal').addEventListener('click', closeMemberModal);
+
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!firebaseUser || currentUserSession?.role !== 'admin') return;
+
+            const id = document.getElementById('memberId').value;
+            const prevMember = id ? allMembers.find(item => item.id === id) : null;
+
+            const fullName = document.getElementById('memberFullName').value.trim();
+            const dni = document.getElementById('memberDni').value.trim().toUpperCase();
+            const phone = document.getElementById('memberPhone').value.trim();
+            const email = document.getElementById('memberEmail').value.trim();
+            const sector = document.getElementById('memberSector').value;
+            const specificRole = document.getElementById('memberSpecificRole').value;
+            const condition = document.querySelector('input[name="memberCondition"]:checked').value;
+            const votes = condition === 'Electo' ? (parseInt(document.getElementById('memberVotes').value, 10) || 0) : 0;
+            const cessationDate = document.getElementById('memberCessationDate').value || '';
+            const isCesado = Boolean(cessationDate);
+            const isReserve = (condition === 'Electo' && !isCesado) ? document.getElementById('memberIsReserve').checked : false;
+
+            const isAmpa = sector === 'Padres y Madres' ? document.getElementById('memberIsAmpa').checked : false;
+            const isEquality = !isCesado ? document.getElementById('memberIsEquality').checked : false;
+
+            const commissions = (isCesado || isReserve)
+                ? []
+                : Array.from(document.querySelectorAll('input[name="memberComms"]:checked')).map(cb => cb.value);
+
+            // Validación 1: Solo una persona AMPA activa en Padres y Madres
+            if (isAmpa && !isCesado) {
+                const existingAmpa = allMembers.find(m => m.isAmpa && !m.cessationDate && m.id !== id);
+                if (existingAmpa) {
+                    showToast(`Ya existe un representante activo designado por la AMPA (${existingAmpa.fullName}). Desmárquelo primero.`, "warning");
+                    return;
+                }
+            }
+
+            // Validación 2: Solo una persona "Experto/a en Igualdad" en todo el Consejo
+            if (isEquality) {
+                const existingEq = allMembers.find(m => m.isEquality && !m.cessationDate && m.id !== id);
+                if (existingEq) {
+                    const confirmChange = await showConfirm(
+                        "Reasignar Experto/a en Igualdad",
+                        `Actualmente "${existingEq.fullName}" figura como Experto/a en Igualdad. Solo puede haber una persona con esta designación en el Consejo Escolar. ¿Desea transferirle el nombramiento a ${fullName}?`
+                    );
+                    if (!confirmChange) return;
+                    await DataStore.updateMember(existingEq.id, { isEquality: false });
+                }
+            }
+
+            const payload = {
+                fullName,
+                dni,
+                phone,
+                email,
+                sector,
+                specificRole,
+                condition,
+                votes,
+                isReserve,
+                cessationDate,
+                isAmpa,
+                isEquality,
+                commissions,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                if (id) {
+                    await DataStore.updateMember(id, payload);
+                    showToast("Ficha del miembro actualizada correctamente.", "success");
+
+                    // Si un titular activo acaba de cesar, comprobar si hay suplentes en reserva ordenados por votos
+                    const wasActiveTitular = prevMember && !prevMember.cessationDate && !prevMember.isReserve;
+                    if (wasActiveTitular && isCesado) {
+                        const nextReserve = allMembers
+                            .filter(m => m.sector === sector && m.isReserve && !m.cessationDate && m.id !== id)
+                            .sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0))[0];
+
+                        if (nextReserve) {
+                            const promoteNow = await showConfirm(
+                                "Vacante generada · Cubrir con Reserva",
+                                `Al cesar "${fullName}", el siguiente candidato/a no electo en reserva por el sector ${sector} con mayor número de votos es "${nextReserve.fullName}" (${nextReserve.votes || 0} votos). ¿Desea promocionarlo a miembro titular ahora?`
+                            );
+                            if (promoteNow) {
+                                await DataStore.updateMember(nextReserve.id, {
+                                    isReserve: false,
+                                    updatedAt: new Date().toISOString()
+                                });
+                                showToast(`"${nextReserve.fullName}" ha pasado a titular del Consejo Escolar.`, "success");
+                            }
+                        }
+                    }
+                } else {
+                    payload.createdAt = new Date().toISOString();
+                    await DataStore.addMember(payload);
+                    showToast("Miembro incorporado al Consejo Escolar.", "success");
+                }
+                closeMemberModal();
+            } catch (err) {
+                console.error(err);
+                showToast("Error al guardar los datos.", "error");
+            }
+        });
+
+        async function handlePromoteReserve(id) {
+            const m = allMembers.find(item => item.id === id);
+            if (!m) return;
+            const ok = await showConfirm(
+                "Promocionar de Reserva a Titular",
+                `¿Confirma que desea nombrar miembro titular activo a "${m.fullName}" (${m.votes || 0} votos) en el sector ${m.sector}?`
+            );
+            if (!ok) return;
+            try {
+                await DataStore.updateMember(id, { isReserve: false, updatedAt: new Date().toISOString() });
+                showToast(`"${m.fullName}" promocionado a titular activo.`, "success");
+            } catch (err) {
+                showToast("Error al promocionar al miembro.", "error");
+            }
+        }
+
+        async function handleDeleteMember(id) {
+            const m = allMembers.find(item => item.id === id);
+            if (!m) return;
+            const ok = await showConfirm("Eliminar Miembro", `¿Confirma que desea dar de baja definitiva a "${m.fullName}" del sistema?`);
+            if (!ok) return;
+
+            try {
+                await DataStore.deleteMember(id);
+                showToast("Miembro eliminado correctamente.", "info");
+            } catch (err) {
+                showToast("Error al eliminar el registro.", "error");
+            }
+        }
+
+        // ==========================================
+        // CENSO ELECTORAL DESDE EXCEL (SÉNECA) Y BÚSQUEDA
+        // ==========================================
+        function updateCensusCounters() {
+            const count = schoolCensus.length;
+            const badge = document.getElementById('censusCountBadge');
+            const helper = document.getElementById('censusHelperCounter');
+            const modalStats = document.getElementById('modalCensusStats');
+            if (badge) badge.textContent = count;
+            if (helper) helper.textContent = `${count} personas en censo`;
+            if (modalStats) modalStats.textContent = `${count} registros`;
+        }
+
+        function saveCensusToStorage() {
+            localStorage.setItem('iesvdv_census', JSON.stringify(schoolCensus));
+            updateCensusCounters();
+            renderCensusModalTable();
+        }
+
+        document.getElementById('btnOpenImportCensus').addEventListener('click', () => {
+            document.getElementById('censusFileInput').value = '';
+            document.getElementById('modalCensusSearchInput').value = '';
+            renderCensusModalTable();
+            document.getElementById('importCensusModal').classList.remove('hidden');
+            document.getElementById('importCensusModal').classList.add('flex');
+        });
+
+        function closeCensusModal() {
+            document.getElementById('importCensusModal').classList.add('hidden');
+            document.getElementById('importCensusModal').classList.remove('flex');
+        }
+        document.getElementById('btnCloseCensusModal').addEventListener('click', closeCensusModal);
+        document.getElementById('btnCancelCensusModal').addEventListener('click', closeCensusModal);
+
+        document.getElementById('btnClearCensus').addEventListener('click', async () => {
+            if (schoolCensus.length === 0) return;
+            const ok = await showConfirm("Vaciar Censo Electoral", "¿Desea eliminar todos los registros cargados en el censo local? (Los miembros ya guardados en el Consejo Escolar no se verán afectados).");
+            if (!ok) return;
+            schoolCensus = [];
+            saveCensusToStorage();
+            showToast("Censo electoral vaciado.", "info");
+        });
+
+        function detectSectorFromContext(text, fileName = '') {
+            const combined = `${text} ${fileName}`.toLowerCase();
+            if (combined.includes('administración') || combined.includes('administracion') || combined.includes('servicios') || /\bpas\b/.test(combined) || combined.includes('detcenpasele')) return 'PAS';
+            if (combined.includes('madre') || combined.includes('padre') || combined.includes('tutor') || combined.includes('familia') || combined.includes('detcenpadele')) return 'Padres y Madres';
+            if (combined.includes('alumn') || combined.includes('detcenaluele')) return 'Alumnado';
+            if (combined.includes('profesor') || combined.includes('docente') || combined.includes('detcenproele')) return 'Profesorado';
+            if (combined.includes('ayuntamiento') || combined.includes('municipal')) return 'Ayuntamiento';
+            if (combined.includes('directiv')) return 'Equipo Directivo';
+            return 'Profesorado';
+        }
+
+        function isSectorHeaderRow(rowText) {
+            const t = rowText.trim().toLowerCase();
+            if (!t || t.length > 90) return null;
+            // Evitar falsos positivos si la fila contiene un DNI o muchos números
+            if (/\b([0-9]{7,8}[a-z]|[xyz][0-9]{7}[a-z])\b/i.test(t)) return null;
+            if (/^(sector|censo|colectivo|electores)\b/i.test(t) || /^(profesorado|alumnado|padres|madres|personal de administración|personal admón|pas)\b/i.test(t)) {
+                return detectSectorFromContext(t);
+            }
+            return null;
+        }
+
+        document.getElementById('censusFileInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            let addedCount = 0;
+            let updatedCount = 0;
+
+            // Función auxiliar para decodificar archivos .xls de Séneca (que a menudo vienen en Windows-1252 / ISO-8859-1 o HTML-table)
+            async function parseExcelFileRobust(file) {
+                const buffer = await file.arrayBuffer();
+                const uint8 = new Uint8Array(buffer);
+                // Comprobar si es un archivo binario OLE2 (D0 CF 11 E0) o ZIP/XLSX (50 4B 03 04)
+                const isBinaryOffice = (uint8[0] === 0xD0 && uint8[1] === 0xCF) || (uint8[0] === 0x50 && uint8[1] === 0x4B);
+
+                if (isBinaryOffice) {
+                    return XLSX.read(buffer, { type: 'array', raw: false });
+                }
+
+                // Si es texto/HTML/CSV exportado por Séneca con extensión .xls, probar UTF-8 y si hay caracteres rotos usar windows-1252
+                let text = new TextDecoder('utf-8').decode(uint8);
+                if (text.includes('\uFFFD')) {
+                    text = new TextDecoder('windows-1252').decode(uint8);
+                }
+                return XLSX.read(text, { type: 'string', raw: false });
+            }
+
+            try {
+                for (const file of files) {
+                    const workbook = await parseExcelFileRobust(file);
+
+                    workbook.SheetNames.forEach(sheetName => {
+                        const sheet = workbook.Sheets[sheetName];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', blankrows: false });
+                        if (!rows || rows.length === 0) return;
+
+                        // Detectar sector inicial desde las primeras filas o nombre de hoja/archivo
+                        const headerContext = rows.slice(0, 15).map(r => r.join(' ')).join(' ');
+                        let currentSectionSector = detectSectorFromContext(headerContext, `${file.name} ${sheetName}`);
+
+                        // Localizar la fila de encabezados de tabla (buscando en las primeras 40 filas)
+                        let headerRowIndex = -1;
+                        let colMap = { name: -1, surname1: -1, surname2: -1, dni: -1, phone: -1, email: -1, sector: -1 };
+
+                        for (let r = 0; r < Math.min(rows.length, 40); r++) {
+                            const rowNormalized = rows[r].map(cell => String(cell).replace(/\s+/g, ' ').trim().toLowerCase());
+                            const hasNameCol = rowNormalized.some(c =>
+                                c.includes('nombre de la persona') ||
+                                c.includes('persona censada') ||
+                                c.includes('apellidos y nombre') ||
+                                c.includes('profesor') ||
+                                c.includes('alumno') ||
+                                c.includes('madre') ||
+                                c.includes('padre') ||
+                                c.includes('tutor') ||
+                                c.includes('elector') ||
+                                c.includes('primer apellido') ||
+                                c === 'nombre' ||
+                                c === 'apellidos' ||
+                                c.includes('nombre completo')
+                            );
+                            const hasDniCol = rowNormalized.some(c => c.includes('dni') || c.includes('nif') || c.includes('nie') || c.includes('pasaporte') || c.includes('documento') || c.includes('identif'));
+                            const hasSectorCol = rowNormalized.some(c => c.includes('sector') || c.includes('colectivo') || c.includes('censo'));
+
+                            if (hasNameCol || hasDniCol || (hasSectorCol && rowNormalized.filter(Boolean).length >= 2)) {
+                                headerRowIndex = r;
+                                rowNormalized.forEach((colText, idx) => {
+                                    if (!colText) return;
+                                    if (colText === 'sector' || colText.includes('sector') || colText.includes('colectivo') || colText === 'censo') {
+                                        colMap.sector = idx;
+                                    } else if (colText.includes('nombre de la persona') || colText.includes('persona censada') || colText.includes('apellidos y nombre') || colText.includes('nombre completo') || colText.includes('elector') || colText.includes('profesor') || colText.includes('alumno') || colText.includes('madre') || colText.includes('padre') || colText.includes('tutor') || colText.includes('personal')) {
+                                        if (colMap.name === -1) colMap.name = idx;
+                                    } else if (colText.includes('primer apellido') || colText === 'apellidos' || colText === 'apellido 1') {
+                                        colMap.surname1 = idx;
+                                    } else if (colText.includes('segundo apellido') || colText === 'apellido 2') {
+                                        colMap.surname2 = idx;
+                                    } else if (colText === 'nombre' && colMap.name === -1) {
+                                        colMap.name = idx;
+                                    } else if (colText.includes('dni') || colText.includes('nif') || colText.includes('nie') || colText.includes('pasaporte') || colText.includes('documento') || colText.includes('identif')) {
+                                        if (colMap.dni === -1) colMap.dni = idx;
+                                    } else if (colText.includes('tel') || colText.includes('móvil') || colText.includes('movil') || colText.includes('tfno')) {
+                                        if (colMap.phone === -1) colMap.phone = idx;
+                                    } else if (colText.includes('correo') || colText.includes('email') || colText.includes('e-mail') || colText.includes('mail')) {
+                                        if (colMap.email === -1) colMap.email = idx;
+                                    }
+                                });
+                                break;
+                            }
+                        }
+
+                        const startRow = headerRowIndex !== -1 ? headerRowIndex + 1 : 0;
+
+                        for (let r = startRow; r < rows.length; r++) {
+                            const row = rows[r];
+                            if (!row || row.every(c => String(c).trim() === '')) continue;
+
+                            // Comprobar si la fila es un separador/encabezado de sección por sector dentro del mismo Excel
+                            const nonEmptyCells = row.map(c => String(c).replace(/\s+/g, ' ').trim()).filter(Boolean);
+                            if (nonEmptyCells.length <= 2) {
+                                const detectedSection = isSectorHeaderRow(nonEmptyCells.join(' '));
+                                if (detectedSection) {
+                                    currentSectionSector = detectedSection;
+                                    continue;
+                                }
+                            }
+
+                            let fullName = '';
+                            if (colMap.surname1 !== -1) {
+                                const ap1 = String(row[colMap.surname1] || '').trim();
+                                const ap2 = colMap.surname2 !== -1 ? String(row[colMap.surname2] || '').trim() : '';
+                                const nom = colMap.name !== -1 ? String(row[colMap.name] || '').trim() : '';
+                                const apellidos = [ap1, ap2].filter(Boolean).join(' ');
+                                fullName = apellidos && nom ? `${apellidos}, ${nom}` : (apellidos || nom);
+                            } else if (colMap.name !== -1) {
+                                fullName = String(row[colMap.name] || '').replace(/\s+/g, ' ').trim();
+                            }
+
+                            let dni = colMap.dni !== -1 ? String(row[colMap.dni] || '').trim().toUpperCase() : '';
+                            let phone = colMap.phone !== -1 ? String(row[colMap.phone] || '').trim() : '';
+                            let email = colMap.email !== -1 ? String(row[colMap.email] || '').trim() : '';
+
+                            // Priorizar columna explícita de sector si existe en la fila; si no, buscar celda de sector o usar el bloque actual
+                            let rowSector = currentSectionSector;
+                            if (colMap.sector !== -1 && String(row[colMap.sector] || '').trim()) {
+                                rowSector = detectSectorFromContext(String(row[colMap.sector]));
+                            } else {
+                                const inlineSectorCell = row.find(c => {
+                                    const val = String(c).replace(/\s+/g, ' ').trim().toLowerCase();
+                                    return val.length > 2 && val.length < 45 && (
+                                        val === 'profesorado' ||
+                                        val === 'alumnado' ||
+                                        val === 'pas' ||
+                                        val.includes('padres') ||
+                                        val.includes('madres') ||
+                                        val.includes('administración y servicios') ||
+                                        val.includes('admón. y servicios')
+                                    );
+                                });
+                                if (inlineSectorCell) {
+                                    rowSector = detectSectorFromContext(String(inlineSectorCell));
+                                }
+                            }
+
+                            // Fallback inteligente si no se detectó cabecera estándar o si las columnas estaban desplazadas
+                            if (!fullName) {
+                                const dniCell = row.find(c => /\b([0-9]{7,8}[A-Z]|[XYZ][0-9]{7}[A-Z])\b/i.test(String(c).trim()));
+                                const nameCell = row.find(c => {
+                                    const s = String(c).replace(/\s+/g, ' ').trim();
+                                    return s.includes(',') && s.length > 5 && !/\d/.test(s) && !/^(profesorado|alumnado|padres|madres|personal)/i.test(s);
+                                });
+                                if (nameCell) fullName = String(nameCell).replace(/\s+/g, ' ').trim();
+                                if (dniCell && !dni) dni = String(dniCell).trim().toUpperCase();
+                            }
+
+                            // Si aún no hay DNI pero alguna celda de la fila tiene formato DNI/NIE, extraerlo
+                            if (!dni) {
+                                const anyDni = row.find(c => /^([0-9]{7,8}[A-Z]|[XYZ][0-9]{7}[A-Z])$/i.test(String(c).trim()));
+                                if (anyDni) dni = String(anyDni).trim().toUpperCase();
+                            }
+
+                            // Extraer teléfono o email si estaban en columnas no mapeadas
+                            if (!email) {
+                                const anyEmail = row.find(c => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(c).trim()));
+                                if (anyEmail) email = String(anyEmail).trim();
+                            }
+                            if (!phone) {
+                                const anyPhone = row.find(c => /^[6789]\d{8}$/.test(String(c).replace(/\s+/g, '')));
+                                if (anyPhone) phone = String(anyPhone).trim();
+                            }
+
+                            if (!fullName || fullName.length < 4) continue;
+                            if (/^(apellidos|nombre de la persona|nombre|total|censo|página|pagina|fecha|firma|sector|colectivo|elector|nº|num)/i.test(fullName)) continue;
+
+                            const existingIdx = schoolCensus.findIndex(item =>
+                                (dni && item.dni === dni) ||
+                                (item.fullName.toLowerCase() === fullName.toLowerCase() && item.sector === rowSector)
+                            );
+
+                            const record = {
+                                uid: existingIdx !== -1 ? schoolCensus[existingIdx].uid : crypto.randomUUID(),
+                                fullName,
+                                dni,
+                                phone,
+                                email,
+                                sector: rowSector
+                            };
+
+                            if (existingIdx !== -1) {
+                                schoolCensus[existingIdx] = { ...schoolCensus[existingIdx], ...record };
+                                updatedCount++;
+                            } else {
+                                schoolCensus.push(record);
+                                addedCount++;
+                            }
+                        }
+                    });
+                }
+
+                schoolCensus.sort((a, b) => a.fullName.localeCompare(b.fullName));
+                saveCensusToStorage();
+                if (addedCount === 0 && updatedCount === 0) {
+                    showToast("El archivo se leyó pero no se encontraron filas de personas válidas. Revise las columnas del Excel.", "warning");
+                } else {
+                    showToast(`Censo procesado: ${addedCount} nuevos registros añadidos${updatedCount > 0 ? `, ${updatedCount} actualizados` : ''}.`, "success");
+                }
+            } catch (err) {
+                console.error("Error leyendo Excel del censo:", err);
+                showToast("No se pudo leer el archivo Excel. Compruebe que el formato sea válido (.xls, .xlsx o .csv).", "error");
+            }
+        });
+
+        function renderCensusModalTable() {
+            const tbody = document.getElementById('censusModalTableBody');
+            const query = (document.getElementById('modalCensusSearchInput')?.value || '').toLowerCase().trim();
+
+            const filtered = schoolCensus.filter(c =>
+                c.fullName.toLowerCase().includes(query) ||
+                (c.dni && c.dni.toLowerCase().includes(query)) ||
+                (c.sector && c.sector.toLowerCase().includes(query))
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 italic">${schoolCensus.length === 0 ? 'No hay registros en el censo. Suba un archivo Excel de Séneca para comenzar.' : 'No hay coincidencias con la búsqueda.'}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.slice(0, 150).map(c => {
+                const alreadyInCouncil = allMembers.some(m =>
+                    (c.dni && m.dni && m.dni.toUpperCase() === c.dni.toUpperCase()) ||
+                    m.fullName.toLowerCase() === c.fullName.toLowerCase()
+                );
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${c.fullName}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-600">${c.dni || '-'}</td>
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${c.sector}</span></td>
+                        <td class="py-2.5 px-3 text-slate-500">${[c.phone, c.email].filter(Boolean).join(' · ') || '-'}</td>
+                        <td class="py-2.5 px-3 text-right">
+                            ${alreadyInCouncil
+                                ? `<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">Ya en el Consejo</span>`
+                                : `<button type="button" data-select-census="${c.uid}" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">
+                                    Seleccionar ficha
+                                   </button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.querySelectorAll('[data-select-census]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const person = schoolCensus.find(x => x.uid === btn.dataset.selectCensus);
+                    if (!person) return;
+                    closeCensusModal();
+                    document.getElementById('btnOpenAddMember').click();
+                    fillMemberFormFromCensus(person);
+                });
+            });
+        }
+
+        document.getElementById('modalCensusSearchInput').addEventListener('input', renderCensusModalTable);
+
+        function fillMemberFormFromCensus(person) {
+            document.getElementById('memberFullName').value = person.fullName || '';
+            document.getElementById('memberDni').value = person.dni || '';
+            document.getElementById('memberPhone').value = person.phone || '';
+            document.getElementById('memberEmail').value = person.email || '';
+            if (person.sector) {
+                document.getElementById('memberSector').value = person.sector;
+            }
+            toggleSectorSpecificFields();
+            document.getElementById('censusSearchDropdown').classList.add('hidden');
+            document.getElementById('memberCensusSearch').value = '';
+            showToast(`Datos cargados desde el censo: ${person.fullName}`, "info");
+        }
+
+        // Buscador autocompletable dentro del formulario de alta/edición de miembro
+        const memberCensusSearchInput = document.getElementById('memberCensusSearch');
+        const censusSearchDropdown = document.getElementById('censusSearchDropdown');
+
+        memberCensusSearchInput.addEventListener('input', () => {
+            const q = memberCensusSearchInput.value.toLowerCase().trim();
+            if (!q) {
+                censusSearchDropdown.classList.add('hidden');
+                return;
+            }
+
+            if (schoolCensus.length === 0) {
+                censusSearchDropdown.innerHTML = `<div class="p-3 text-xs text-slate-500">El censo está vacío. Use el botón <b>"Cargar Censo Excel"</b> para importar el listado de Séneca.</div>`;
+                censusSearchDropdown.classList.remove('hidden');
+                return;
+            }
+
+            const matches = schoolCensus.filter(c =>
+                c.fullName.toLowerCase().includes(q) ||
+                (c.dni && c.dni.toLowerCase().includes(q))
+            ).slice(0, 15);
+
+            if (matches.length === 0) {
+                censusSearchDropdown.innerHTML = `<div class="p-3 text-xs text-slate-500">No se encontraron coincidencias en el censo para "${memberCensusSearchInput.value}".</div>`;
+                censusSearchDropdown.classList.remove('hidden');
+                return;
+            }
+
+            censusSearchDropdown.innerHTML = matches.map(c => `
+                <button type="button" data-pick-uid="${c.uid}" class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 transition flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <div class="font-bold text-slate-800">${c.fullName}</div>
+                        <div class="text-slate-500">${c.dni ? `DNI: ${c.dni} · ` : ''}${c.sector}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold shrink-0">Rellenar</span>
+                </button>
+            `).join('');
+
+            censusSearchDropdown.classList.remove('hidden');
+
+            censusSearchDropdown.querySelectorAll('[data-pick-uid]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const person = schoolCensus.find(x => x.uid === btn.dataset.pickUid);
+                    if (person) fillMemberFormFromCensus(person);
+                });
+            });
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!document.getElementById('censusQuickSearchBox')?.contains(e.target)) {
+                censusSearchDropdown.classList.add('hidden');
+            }
+        });
+
+        // ==========================================
+        // VISTA DETALLADA DE COMISIONES Y FUNCIONES
+        // ==========================================
+        function renderCommissionsDetail() {
+            const container = document.getElementById('commissionsDetailContainer');
+            container.innerHTML = '';
+
+            COMISIONES_DATA.forEach(comm => {
+                // Solo miembros activos titulares pueden formar parte de comisiones
+                const membersInComm = allMembers.filter(m => !m.cessationDate && !m.isReserve && m.commissions && m.commissions.includes(comm.id));
+
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-2xl p-5 bg-slate-50/40 flex flex-col justify-between space-y-4';
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-base font-bold text-emerald-900 flex items-center gap-2">
+                                <i class="fa-solid fa-people-group text-emerald-700"></i>
+                                <span>${comm.nombre}</span>
+                            </h3>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0">
+                                ${membersInComm.length} miembros
+                            </span>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-xl border border-slate-200/80 text-xs text-slate-600 leading-relaxed">
+                            <strong class="text-slate-800 block mb-1 uppercase tracking-wider text-[10px]">Composición Reglamentaria:</strong>
+                            ${comm.composicion}
+                        </div>
+
+                        <div>
+                            <strong class="text-slate-800 block mb-1.5 uppercase tracking-wider text-[10px]">Funciones Principales:</strong>
+                            <ul class="space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+                                ${comm.funciones.map(f => `<li>${f}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-200">
+                        <strong class="text-slate-800 block mb-2 uppercase tracking-wider text-[10px]">Miembros actuales asignados en el IES:</strong>
+                        ${membersInComm.length > 0
+                            ? `<div class="flex flex-wrap gap-1.5">
+                                ${membersInComm.map(m => `
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        ${m.fullName} <span class="text-[10px] text-slate-400">(${m.sector})</span>
+                                    </span>
+                                `).join('')}
+                               </div>`
+                            : `<p class="text-xs text-slate-400 italic">Aún no se han adscrito miembros a esta comisión.</p>`
+                        }
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // SECCIÓN INFORMES Y COMPETENCIAS
+        // ==========================================
+        const reportTypeSelect = document.getElementById('reportTypeSelect');
+        const reportSubFilterContainer = document.getElementById('reportSubFilterContainer');
+        const reportSubFilterSelect = document.getElementById('reportSubFilterSelect');
+        const reportSubFilterLabel = document.getElementById('reportSubFilterLabel');
+
+        reportTypeSelect.addEventListener('change', () => {
+            const val = reportTypeSelect.value;
+            reportSubFilterSelect.innerHTML = '';
+
+            if (val === 'BY_SECTOR') {
+                reportSubFilterLabel.textContent = 'Seleccione Sector';
+                SECTOR_QUOTAS.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.sector;
+                    opt.textContent = s.sector;
+                    reportSubFilterSelect.appendChild(opt);
+                });
+                reportSubFilterContainer.classList.remove('hidden');
+            } else if (val === 'BY_COMMISSION') {
+                reportSubFilterLabel.textContent = 'Seleccione Comisión';
+                COMISIONES_DATA.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.nombre;
+                    reportSubFilterSelect.appendChild(opt);
+                });
+                reportSubFilterContainer.classList.remove('hidden');
+            } else {
+                reportSubFilterContainer.classList.add('hidden');
+            }
+            generateReportView();
+        });
+
+        reportSubFilterSelect.addEventListener('change', generateReportView);
+        document.getElementById('reportIncludeFunctionsCheck').addEventListener('change', generateReportView);
+        document.getElementById('btnGenerateReport').addEventListener('click', generateReportView);
+        document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+
+        function generateReportView() {
+            const output = document.getElementById('reportOutputArea');
+            const type = reportTypeSelect.value;
+            const subVal = reportSubFilterSelect.value;
+            const includeFunctions = document.getElementById('reportIncludeFunctionsCheck').checked;
+            const today = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            let reportTitle = '';
+            let reportSubtitle = '';
+            let filteredMembers = [];
+            let commissionInfoHtml = '';
+            let functionsHtml = '';
+
+            if (type === 'FULL_COUNCIL') {
+                reportTitle = 'COMPOSICIÓN DEL PLENO DEL CONSEJO ESCOLAR';
+                reportSubtitle = 'Relación oficial de representantes por sectores (ordenados por votos en sectores electos) · Curso 2026-2027';
+                filteredMembers = allMembers.filter(m => !m.cessationDate && !m.isReserve);
+            } else if (type === 'BY_SECTOR') {
+                reportTitle = `INFORME DE REPRESENTACIÓN: SECTOR ${subVal.toUpperCase()}`;
+                reportSubtitle = 'Miembros titulares, reserva y bajas registradas en el sector';
+                filteredMembers = allMembers.filter(m => m.sector === subVal);
+            } else if (type === 'BY_COMMISSION') {
+                const comm = COMISIONES_DATA.find(c => c.id === subVal);
+                reportTitle = `INFORME DE COMISIÓN: ${comm ? comm.nombre.toUpperCase() : ''}`;
+                reportSubtitle = 'Composición reglamentaria, funciones y miembros designados';
+                filteredMembers = allMembers.filter(m => !m.cessationDate && !m.isReserve && m.commissions && m.commissions.includes(subVal));
+
+                if (comm) {
+                    commissionInfoHtml = `
+                        <div class="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                            <p><strong class="text-slate-800 uppercase">Composición Reglamentaria:</strong> ${comm.composicion}</p>
+                            <div>
+                                <strong class="text-slate-800 uppercase block mb-1">Funciones de la Comisión:</strong>
+                                <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                                    ${comm.funciones.map(f => `<li>${f}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else if (type === 'FUNCTIONS') {
+                reportTitle = 'COMPETENCIAS Y FUNCIONES DEL CONSEJO ESCOLAR DE CENTRO';
+                reportSubtitle = 'Marco normativo aplicable a los Institutos de Educación Secundaria de Andalucía';
+            }
+
+            if (type === 'FUNCTIONS' || includeFunctions) {
+                functionsHtml = `
+                    <div class="mt-8 pt-6 border-t-2 border-slate-200">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-900 mb-3">Competencias del Consejo Escolar (Normativa Vigente)</h3>
+                        <ul class="space-y-2 text-xs text-slate-700 leading-relaxed">
+                            ${COMPETENCIAS_CONSEJO_ESCOLAR.map(comp => `<li class="pl-2 border-l-2 border-emerald-600">${comp}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            const membersTableHtml = (type !== 'FUNCTIONS') ? `
+                ${filteredMembers.length > 0 ? `
+                    <table class="w-full text-left border-collapse border border-slate-300 text-xs">
+                        <thead>
+                            <tr class="bg-emerald-900 text-white">
+                                <th class="py-2.5 px-3 border border-emerald-800">Apellidos y Nombre</th>
+                                <th class="py-2.5 px-3 border border-emerald-800">DNI / NIE</th>
+                                <th class="py-2.5 px-3 border border-emerald-800">Sector / Cargo</th>
+                                <th class="py-2.5 px-3 border border-emerald-800">Condición / Votos</th>
+                                <th class="py-2.5 px-3 border border-emerald-800">Teléfono / Email</th>
+                                <th class="py-2.5 px-3 border border-emerald-800">Comisiones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filteredMembers.map((m, i) => {
+                                const commsText = (!m.cessationDate && !m.isReserve)
+                                    ? (m.commissions || []).map(cid => COMISIONES_DATA.find(c => c.id === cid)?.nombre || cid).join(', ')
+                                    : '-';
+                                let condText = m.condition || 'Electo';
+                                if (condText === 'Electo') condText += ` (${Number(m.votes) || 0} votos)`;
+                                if (m.cessationDate) condText += ` · [CESADO: ${new Date(m.cessationDate + 'T00:00:00').toLocaleDateString('es-ES')}]`;
+                                else if (m.isReserve) condText += ' · [RESERVA]';
+                                if (m.isAmpa) condText += ' (Designación AMPA)';
+                                if (m.isEquality && !m.cessationDate) condText += ' · [Experto/a en Igualdad]';
+
+                                return `
+                                    <tr class="${i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+                                        <td class="py-2 px-3 border border-slate-300 font-semibold text-slate-900">${m.fullName}</td>
+                                        <td class="py-2 px-3 border border-slate-300 font-mono">${m.dni || '-'}</td>
+                                        <td class="py-2 px-3 border border-slate-300">${m.sector}${m.specificRole ? ` (${m.specificRole})` : ''}</td>
+                                        <td class="py-2 px-3 border border-slate-300">${condText}</td>
+                                        <td class="py-2 px-3 border border-slate-300">${[m.phone, m.email].filter(Boolean).join(' · ') || '-'}</td>
+                                        <td class="py-2 px-3 border border-slate-300">${commsText || '-'}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                ` : `<p class="text-sm text-slate-500 italic py-4">No constan miembros registrados para los criterios de este informe.</p>`}
+            ` : '';
+
+            output.innerHTML = `
+                <!-- Encabezado Oficial del Documento -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b-2 border-emerald-800 pb-4 mb-6 gap-4">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-emerald-700">Junta de Andalucía · Consejería de Desarrollo Educativo y F.P.</p>
+                        <h2 class="text-xl font-bold text-slate-900 mt-0.5">IES VIRGEN DE VILLADIEGO</h2>
+                        <p class="text-xs text-slate-500">Peñaflor (Sevilla) · Secretaría del Consejo Escolar</p>
+                    </div>
+                    <div class="sm:text-right text-xs text-slate-500">
+                        <p class="font-semibold text-slate-700">Fecha de emisión:</p>
+                        <p>${today}</p>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <h3 class="text-base font-bold text-slate-900">${reportTitle}</h3>
+                    <p class="text-xs text-slate-500">${reportSubtitle}</p>
+                </div>
+
+                ${commissionInfoHtml}
+                ${membersTableHtml}
+                ${functionsHtml}
+
+                <!-- Pie de firma institucional -->
+                <div class="mt-12 pt-6 grid grid-cols-2 gap-8 text-center text-xs text-slate-600">
+                    <div>
+                        <p class="font-semibold text-slate-800">V.º B.º LA DIRECCIÓN / PRESIDENCIA</p>
+                        <div class="h-16"></div>
+                        <p class="border-t border-slate-300 pt-1 mx-8">Fdo.: El Director / La Directora</p>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-slate-800">LA SECRETARÍA DEL CONSEJO ESCOLAR</p>
+                        <div class="h-16"></div>
+                        <p class="border-t border-slate-300 pt-1 mx-8">Fdo.: El Secretario / La Secretaria</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // GESTIÓN DE USUARIOS IDEA (SOLO ADMIN)
+        // ==========================================
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!firebaseUser || currentUserSession?.role !== 'admin') return;
+
+            const idea = document.getElementById('newUserIdea').value.trim().toLowerCase();
+            const nombre = document.getElementById('newUserFullName').value.trim();
+            const password = document.getElementById('newUserPassword').value;
+            const role = document.getElementById('newUserRole').value;
+
+            if (allUsers.some(u => u.idea.toLowerCase() === idea)) {
+                showToast(`El usuario IdeA "${idea}" ya está registrado en el sistema.`, "warning");
+                return;
+            }
+
+            try {
+                await DataStore.addUser({
+                    idea,
+                    nombre,
+                    password: btoa(password),
+                    role,
+                    createdAt: new Date().toISOString()
+                });
+                document.getElementById('createUserForm').reset();
+                showToast(`Usuario IdeA "${idea}" creado con perfil ${role}.`, "success");
+            } catch (err) {
+                showToast("Error al registrar el usuario.", "error");
+            }
+        });
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '';
+
+            allUsers.forEach(u => {
+                const isSelf = u.id === currentUserSession?.id;
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-slate-800">${u.idea}</td>
+                    <td class="py-3 px-4 text-slate-700">${u.nombre}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${u.role === 'admin' ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-700'}">
+                            ${u.role === 'admin' ? 'Administrador' : 'Usuario'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        ${isSelf
+                            ? '<span class="text-xs text-slate-400 italic">Sesión actual</span>'
+                            : `<button data-del-user="${u.id}" class="p-1.5 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition" title="Eliminar usuario">
+                                <i class="fa-solid fa-trash-can"></i>
+                               </button>`
+                        }
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('[data-del-user]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetUser = allUsers.find(x => x.id === btn.dataset.delUser);
+                    if (!targetUser) return;
+                    const ok = await showConfirm("Eliminar Usuario IdeA", `¿Desea revocar el acceso al usuario "${targetUser.idea}" (${targetUser.nombre})?`);
+                    if (!ok) return;
+                    try {
+                        await DataStore.deleteUser(targetUser.id);
+                        showToast("Usuario eliminado correctamente.", "info");
+                    } catch (e) {
+                        showToast("No se pudo eliminar el usuario.", "error");
+                    }
+                });
+            });
+        }
+
+        // Arrancar aplicación
+        initFormOptions();
+        updateCensusCounters();
+        initApp();
+    </script>
+    <!-- Registro del Service Worker (ámbito limitado a /ce/) -->
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            /* Ruta y scope RELATIVOS => https://iesvilladiego.github.io/ce/
+               De este modo este SW solo controla la carpeta /ce/ y no
+               interfiere con el service worker del portal (scope '/'). */
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+                .then((reg) => {
+                    console.log('[PWA CE] Service Worker registrado en', reg.scope);
+                    /* Comprobar actualizaciones al volver a la app */
+                    reg.addEventListener('updatefound', () => {
+                        const nw = reg.installing;
+                        if (nw) nw.addEventListener('statechange', () => {
+                            if (nw.state === 'installed' &&
+                                navigator.serviceWorker.controller) {
+                                console.log('[PWA CE] Nueva versión disponible.');
+                            }
+                        });
+                    });
+                })
+                .catch((err) => console.warn('[PWA CE] Error al registrar el SW:', err));
+        });
+    }
+    </script>
+</body>
+</html>
