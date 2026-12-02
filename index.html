@@ -388,6 +388,11 @@
                                 <option value="gratuidad_libros">Gratuidad Libros de Texto</option>
                                 <option value="salud_riesgos">Salud y Riesgos Laborales</option>
                             </select>
+
+                            <button type="button" id="toggleReservesBtn" class="hidden px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 transition inline-flex items-center gap-1.5" title="Mostrar u ocultar los electos en reserva (suplentes)">
+                                <i id="toggleReservesIcon" class="fa-solid fa-eye-slash text-slate-400"></i>
+                                <span id="toggleReservesLabel">Mostrar suplentes</span>
+                            </button>
                         </div>
                     </div>
 
@@ -1863,6 +1868,14 @@
             const isAdmin = currentUserSession?.role === 'admin';
             const bienniumMembers = getBienniumMembers();
 
+            // Suplentes ocultos por defecto en la tabla: el botón solo aparece
+            // cuando el bienio tiene electos en reserva activos
+            const activeReserves = bienniumMembers.filter(m => !m.cessationDate && m.isReserve);
+            const toggleBtn = document.getElementById('toggleReservesBtn');
+            toggleBtn.classList.toggle('hidden', activeReserves.length === 0);
+            document.getElementById('toggleReservesLabel').textContent = reservesVisible ? 'Ocultar suplentes' : `Mostrar suplentes (${activeReserves.length})`;
+            document.getElementById('toggleReservesIcon').className = reservesVisible ? 'fa-solid fa-eye text-emerald-600' : 'fa-solid fa-eye-slash text-slate-400';
+
             const filtered = bienniumMembers.filter(m => {
                 const matchSearch = m.fullName.toLowerCase().includes(search) ||
                                     (m.dni || '').toLowerCase().includes(search) ||
@@ -1870,12 +1883,15 @@
                                     (m.phone || '').toLowerCase().includes(search);
                 const matchSector = sectorFilter === 'ALL' || m.sector === sectorFilter ||
                                     (sectorFilter === 'AMPA' && m.isAmpa);
+                // Los suplentes activos solo se listan si están visibles o si se
+                // filtra expresamente por "En reserva"; los cesados siempre se listan
+                const matchReserve = reservesVisible || statusFilter === 'RESERVE' || !m.isReserve || Boolean(m.cessationDate);
                 const matchStatus = statusFilter === 'ALL' ||
                                     (statusFilter === 'ACTIVE' && !m.cessationDate && !m.isReserve) ||
                                     (statusFilter === 'RESERVE' && !m.cessationDate && m.isReserve) ||
                                     (statusFilter === 'CESADO' && Boolean(m.cessationDate));
                 const matchComm = commFilter === 'ALL' || (m.commissions && m.commissions.includes(commFilter));
-                return matchSearch && matchSector && matchStatus && matchComm;
+                return matchSearch && matchSector && matchReserve && matchStatus && matchComm;
             });
 
             tbody.innerHTML = '';
@@ -1968,6 +1984,11 @@
                             <i class="fa-solid fa-user-slash"></i>
                         </button>
                         ` : ''}
+                        ${isCesado ? `
+                        <button data-reactivate="${m.id}" title="Reactivar miembro cesado" class="p-2 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition">
+                            <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                        ` : ''}
                         <button data-delete="${m.id}" title="Eliminar miembro" class="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
@@ -1986,8 +2007,18 @@
                 tbody.querySelectorAll('[data-cease]').forEach(btn => {
                     btn.addEventListener('click', () => openCeaseMemberModal(btn.dataset.cease));
                 });
+                tbody.querySelectorAll('[data-reactivate]').forEach(btn => {
+                    btn.addEventListener('click', () => handleReactivateMember(btn.dataset.reactivate));
+                });
             }
         }
+
+        // Suplentes (electos en reserva) ocultos por defecto en la tabla de miembros
+        let reservesVisible = false;
+        document.getElementById('toggleReservesBtn').addEventListener('click', () => {
+            reservesVisible = !reservesVisible;
+            renderMembersTable();
+        });
 
         document.getElementById('searchMemberInput').addEventListener('input', renderMembersTable);
         document.getElementById('filterSectorSelect').addEventListener('change', renderMembersTable);
@@ -2162,22 +2193,29 @@
                     await DataStore.updateMember(id, payload);
                     showToast("Ficha del miembro actualizada correctamente.", "success");
 
-                    // Si un titular activo acaba de cesar, comprobar si hay suplentes en reserva ordenados por votos
+                    // Doble efecto del cese: si un titular activo acaba de cesar, el
+                    // siguiente electo en reserva por número de votos entra
+                    // automáticamente como titular en su lugar
                     const wasActiveTitular = prevMember && !prevMember.cessationDate && !prevMember.isReserve;
                     if (wasActiveTitular && isCesado) {
                         const nextReserve = getBienniumMembers()
                             .filter(m => m.sector === sector && m.isReserve && !m.cessationDate && m.id !== id)
                             .sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0))[0];
-
+                        await DataStore.updateMember(id, { replacedBy: nextReserve ? nextReserve.id : '' });
                         if (nextReserve) {
-                            const promote = await showConfirm(
-                                "Vacante generada — Suplente disponible",
-                                `Se ha registrado el cese de ${fullName} (${sector}). El siguiente candidato/a en reserva con mayor número de votos es "${nextReserve.fullName}" (${Number(nextReserve.votes) || 0} votos). ¿Desea promocionarlo automáticamente a miembro titular?`
-                            );
-                            if (promote) {
-                                await DataStore.updateMember(nextReserve.id, { isReserve: false });
-                                showToast(`${nextReserve.fullName} ha pasado a ser miembro titular del Consejo Escolar.`, "success");
-                            }
+                            await DataStore.updateMember(nextReserve.id, { isReserve: false });
+                            showToast(`Vacante cubierta: ${nextReserve.fullName} (${Number(nextReserve.votes) || 0} votos) ha pasado a ser miembro titular.`, 'info');
+                        }
+                    } else if (prevMember && prevMember.cessationDate && !isCesado) {
+                        // Doble efecto de la reactivación: si se vuelve a poner activo a
+                        // un cesado, quien entró en su lugar vuelve a la reserva
+                        const replaced = prevMember.replacedBy
+                            ? getBienniumMembers().find(m => m.id === prevMember.replacedBy && !m.cessationDate && !m.isReserve)
+                            : null;
+                        await DataStore.updateMember(id, { replacedBy: '' });
+                        if (replaced) {
+                            await DataStore.updateMember(replaced.id, { isReserve: true });
+                            showToast(`${fullName} ha sido reactivado. ${replaced.fullName} vuelve automáticamente a la lista de reserva.`, 'info');
                         }
                     }
                 } else {
@@ -2271,8 +2309,11 @@
                 return;
             }
 
-            // Siguiente en la lista por número de votos tras el cese
-            const next = getSectorSuccession(member.sector).find(m => m.id !== member.id);
+            // Doble efecto del cese: si un titular electo cesa, el siguiente en
+            // reserva por número de votos entra automáticamente como titular y se
+            // anota en la ficha del cesado quién entró en su lugar
+            const wasTitular = !member.isReserve;
+            const next = wasTitular ? getSectorSuccession(member.sector).find(m => m.id !== member.id) : null;
 
             try {
                 await DataStore.updateMember(member.id, {
@@ -2280,11 +2321,15 @@
                     commissions: [],
                     isReserve: false,
                     isEquality: false,
+                    replacedBy: next ? next.id : '',
                     updatedAt: new Date().toISOString()
                 });
+                if (next) {
+                    await DataStore.updateMember(next.id, { isReserve: false });
+                }
                 closeCeaseMemberModal();
                 showToast(next
-                    ? `Cese registrado. Siguiente en la lista por votos: ${next.fullName} (${Number(next.votes) || 0} votos).`
+                    ? `Cese registrado. ${next.fullName} (${Number(next.votes) || 0} votos) ha pasado a ser miembro titular en su lugar.`
                     : 'Cese registrado correctamente.', 'info');
             } catch (err) {
                 console.error(err);
@@ -2307,6 +2352,43 @@
                 showToast("Miembro eliminado correctamente.", "info");
             } catch (err) {
                 showToast("No se pudo eliminar el registro.", "error");
+            }
+        }
+
+        // Reactivación de un miembro cesado (por ejemplo, un cese registrado por
+        // error): quien entró en su lugar desde la reserva vuelve a esta de forma automática
+        async function handleReactivateMember(id) {
+            const member = getBienniumMembers().find(m => m.id === id);
+            if (!member || !member.cessationDate) return;
+
+            // Quien entró por él: titular activo anotado en la ficha del cesado
+            const replaced = member.replacedBy
+                ? getBienniumMembers().find(m => m.id === member.replacedBy && !m.cessationDate && !m.isReserve)
+                : null;
+
+            const confirmed = await showConfirm(
+                "Reactivar Miembro Cesado",
+                `¿Reactivar a "${member.fullName}" como miembro activo del Consejo Escolar?` +
+                (replaced
+                    ? ` "${replaced.fullName}" volverá automáticamente a la lista de reserva.`
+                    : ' Ningún miembro volverá a la lista de reserva.')
+            );
+            if (!confirmed) return;
+
+            try {
+                await DataStore.updateMember(id, {
+                    cessationDate: '',
+                    isReserve: false,
+                    replacedBy: '',
+                    updatedAt: new Date().toISOString()
+                });
+                if (replaced) {
+                    await DataStore.updateMember(replaced.id, { isReserve: true });
+                }
+                showToast(`"${member.fullName}" ha sido reactivado correctamente.${replaced ? ` ${replaced.fullName} vuelve a la lista de reserva.` : ''}`, "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Error al reactivar el miembro.", "error");
             }
         }
 
@@ -3155,14 +3237,11 @@
         // ============================================================
         // MODAL: LISTADO DE MIEMBROS (sector o comisión)
         // ============================================================
-        function openMembersModal(title, subtitle, members) {
+        function openMembersModal(title, subtitle, members, reserves = []) {
             document.getElementById('listMembersTitle').textContent = title;
             document.getElementById('listMembersSubtitle').textContent = subtitle;
             const body = document.getElementById('listMembersBody');
-            if (!members || members.length === 0) {
-                body.innerHTML = `<p class="text-sm text-slate-400 italic text-center py-6">No hay miembros que mostrar.</p>`;
-            } else {
-                body.innerHTML = members.map(m => `
+            const memberRow = m => `
                     <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
                         <div class="min-w-0">
                             <p class="text-sm font-semibold text-slate-800 truncate">${m.fullName}</p>
@@ -3177,8 +3256,33 @@
                             ${m.condition === 'Electo' ? `<span class="text-xs font-bold text-slate-600"><i class="fa-solid fa-check-to-slot text-emerald-600 mr-1"></i>${Number(m.votes) || 0}</span>` : ''}
                         </div>
                     </div>
-                `).join('');
-            }
+                `;
+            // Los suplentes (electos en reserva) empiezan ocultos: solo se
+            // muestran al pulsar el botón, si el sector tiene alguno
+            const renderBody = (showReserves) => {
+                let html = (!members || members.length === 0)
+                    ? `<p class="text-sm text-slate-400 italic text-center py-6">No hay miembros que mostrar.</p>`
+                    : members.map(memberRow).join('');
+                if (reserves.length > 0) {
+                    if (showReserves) {
+                        html += `<p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 pt-3 pb-1">En reserva (suplentes)</p>`;
+                        html += reserves.map(memberRow).join('');
+                        html += `
+                            <button type="button" id="toggleModalReservesBtn" class="w-full mt-2 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition">
+                                <i class="fa-solid fa-eye-slash mr-1.5"></i>Ocultar suplentes
+                            </button>`;
+                    } else {
+                        html += `
+                            <button type="button" id="toggleModalReservesBtn" class="w-full mt-2 px-3 py-2 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 text-amber-800 text-xs font-semibold hover:bg-amber-100/70 transition">
+                                <i class="fa-solid fa-eye mr-1.5"></i>Mostrar suplentes (${reserves.length})
+                            </button>`;
+                    }
+                }
+                body.innerHTML = html;
+                const btn = document.getElementById('toggleModalReservesBtn');
+                if (btn) btn.addEventListener('click', () => renderBody(!showReserves));
+            };
+            renderBody(false);
             const modal = document.getElementById('listMembersModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -3207,12 +3311,15 @@
             } else {
                 list = bienniumMembers.filter(m => m.sector === sector && !m.cessationDate);
             }
-            const titulares = list.filter(m => !m.isReserve).length;
-            const reservas = list.filter(m => m.isReserve).length;
+            const titulares = list.filter(m => !m.isReserve);
+            const reservas = list
+                .filter(m => m.isReserve)
+                .sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0));
             openMembersModal(
                 `Sector: ${sector}`,
-                `${titulares} titular(es)${reservas ? ` · ${reservas} en reserva` : ''}`,
-                list
+                `${titulares.length} titular(es)${reservas.length ? ` · ${reservas.length} en reserva` : ''}`,
+                titulares,
+                reservas
             );
         }
 
