@@ -1263,6 +1263,12 @@
                 id: 'permanente',
                 nombre: 'Comisión Permanente',
                 composicion: 'Integrada por el Director o Directora, el Jefe o Jefa de Estudios, un profesor o profesora, un padre, madre o representante legal del alumnado y un alumno o alumna, elegidos por los representantes de cada uno de los sectores en dicho órgano.',
+                cupos: [
+                    { etiqueta: 'Equipo Directivo', sectores: ['Equipo Directivo'], max: 2 },
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 1 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 1 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 1 }
+                ],
                 funciones: [
                     'Llevar a cabo todas las actuaciones que le encomiende el Consejo Escolar.',
                     'Tomar decisiones que precisen de agilidad temporal que no permita la reunión del plenario del Consejo Escolar: aprobación de una actividad escolar en concreto, por ejemplo.',
@@ -1273,6 +1279,12 @@
                 id: 'convivencia',
                 nombre: 'Comisión de Convivencia',
                 composicion: 'Presidida por el Director/a, la Jefatura de Estudios, dos profesores/as, dos madres o padres del alumnado (uno de ellos será necesariamente la persona designada por la AMPA más representativa) y dos alumnos o alumnas, elegidos por cada sector de entre sus representantes en el Consejo Escolar.',
+                cupos: [
+                    { etiqueta: 'Equipo Directivo', sectores: ['Equipo Directivo'], max: 2 },
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 2 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 2 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 2 }
+                ],
                 funciones: [
                     'a) Canalizar las iniciativas de todos los sectores de la comunidad educativa para mejorar la convivencia, el respeto mutuo, así como promover la cultura de paz y la resolución pacífica de los conflictos.',
                     'b) Adoptar las medidas preventivas necesarias para garantizar los derechos de todos los miembros de la comunidad educativa y el cumplimiento de las normas de convivencia del centro.',
@@ -1289,6 +1301,12 @@
                 id: 'seleccion_direccion',
                 nombre: 'Comisión de Selección de Director o Directora',
                 composicion: 'Constituida con participación paritaria de hombres y mujeres: por la Administración educativa, el Inspector/a de referencia (Presidencia). Por el centro: 2 representantes de padres/madres (incluyendo al representante de la AMPA), 2 representantes del alumnado (no podrán participar de 1º y 2º ESO), 1 representante del PAS/PAEC, y un número de representantes del profesorado igual a la suma de los demás sectores del centro (5 docentes), designados por el Claustro de entre sus miembros en el Consejo (sin ser candidatos/as).',
+                cupos: [
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 5 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 2 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 2 },
+                    { etiqueta: 'PAS', sectores: ['PAS'], max: 1 }
+                ],
                 funciones: [
                     'Verificar que las candidaturas se han presentado en el plazo establecido y aportan la documentación requerida.',
                     'Facilitar a las candidaturas la difusión de su proyecto de dirección entre los distintos sectores de la comunidad educativa.',
@@ -1301,6 +1319,13 @@
                 id: 'evaluacion',
                 nombre: 'Equipo de Evaluación',
                 composicion: 'En Centros de Educación Secundaria estará integrado por el Equipo Directivo, la Jefatura del Departamento de Formación, Evaluación e Innovación Educativa (FEIE), y un representante de cada uno de los distintos sectores de la comunidad educativa elegidos por el Consejo Escolar de entre sus miembros.',
+                cupos: [
+                    { etiqueta: 'Equipo Directivo', sectores: ['Equipo Directivo'], max: 3 },
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 2 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 1 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 1 },
+                    { etiqueta: 'PAS', sectores: ['PAS'], max: 1 }
+                ],
                 funciones: [
                     'Realizar la autoevaluación del propio funcionamiento del centro, de los programas que desarrolla, de los procesos de enseñanza y aprendizaje y de los resultados del alumnado.',
                     'Valorar el grado de cumplimiento de los objetivos recogidos en el Plan de Centro mediante la medición de los indicadores homologados y de calidad.',
@@ -1311,6 +1336,12 @@
                 id: 'gratuidad_libros',
                 nombre: 'Comisión Permanente de Gratuidad de Libros de Texto',
                 composicion: 'Presidida por el Director o Directora (o persona en quien delegue), contando al menos con un profesor o profesora, un representante de los padres y madres del alumnado y un alumno o alumna del centro. Los tutores/as de grupo actuarán a título consultivo cuando proceda.',
+                cupos: [
+                    { etiqueta: 'Equipo Directivo', sectores: ['Equipo Directivo'], max: 1 },
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 1 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 1 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 1 }
+                ],
                 funciones: [
                     'Gestionar y supervisar el Programa de Gratuidad de Libros de Texto en el centro.',
                     'Antes del 30 de junio de cada año, proceder a recoger, revisar y guardar para su reutilización todos los libros de texto que no hayan cumplido el período de uso establecido (cuatro años).',
@@ -1323,6 +1354,13 @@
                 id: 'salud_riesgos',
                 nombre: 'Comisión de Salud y Prevención de Riesgos Laborales',
                 composicion: 'Compuesta al menos por la Presidencia (Director/a), un Secretario/a, un representante del profesorado, un representante de padres y madres, un representante del PAS y un representante del alumnado. Participará también con voz pero sin voto la persona coordinadora del Plan Andaluz de Salud Laboral y Prevención de Riesgos Laborales.',
+                cupos: [
+                    { etiqueta: 'Equipo Directivo', sectores: ['Equipo Directivo'], max: 2 },
+                    { etiqueta: 'Profesorado', sectores: ['Profesorado'], max: 1 },
+                    { etiqueta: 'Familias', sectores: ['Padres y Madres', 'AMPA'], max: 1 },
+                    { etiqueta: 'PAS', sectores: ['PAS'], max: 1 },
+                    { etiqueta: 'Alumnado', sectores: ['Alumnado'], max: 1 }
+                ],
                 funciones: [
                     'Integrar la Promoción de la Salud en el Lugar de Trabajo en el ámbito de la gestión del centro y promover hábitos de vida saludables.',
                     'Promover las acciones necesarias para facilitar el desarrollo e implantación del Plan Andaluz de Salud Laboral y Prevención de Riesgos Laborales.',
@@ -2028,14 +2066,25 @@
         // ==========================================
         // ALTA, EDICIÓN Y ELIMINACIÓN DE MIEMBROS
         // ==========================================
-        function initCommissionCheckboxes() {
+        function initCommissionCheckboxes(excludeId) {
             const container = document.getElementById('memberCommissionsCheckboxes');
-            container.innerHTML = COMISIONES_DATA.map(c => `
+            const bienniumMembers = getBienniumMembers();
+            container.innerHTML = COMISIONES_DATA.map(c => {
+                // Ocupación actual de la comisión (titulares activos) frente a su
+                // composición máxima: se avisa cuando está completa
+                const cupoTotal = (c.cupos || []).reduce((s, g) => s + g.max, 0);
+                const ocupadas = bienniumMembers.filter(m =>
+                    m.id !== excludeId && !m.cessationDate && !m.isReserve &&
+                    m.commissions && m.commissions.includes(c.id)).length;
+                const completa = ocupadas >= cupoTotal;
+                return `
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
                     <input type="checkbox" name="memberComm" value="${c.id}" class="mt-0.5 w-4 h-4 rounded text-emerald-700 focus:ring-emerald-600">
-                    <span class="text-xs font-medium text-slate-700 leading-tight">${c.nombre}</span>
+                    <span class="text-xs font-medium text-slate-700 leading-tight">${c.nombre}
+                        <span class="block text-[10px] font-semibold ${completa ? 'text-red-500' : 'text-slate-400'}">${ocupadas}/${cupoTotal} plazas${completa ? ' · completa' : ''}</span>
+                    </span>
                 </label>
-            `).join('');
+            `;}).join('');
         }
 
         const sectorSelectModal = document.getElementById('memberSector');
@@ -2069,6 +2118,7 @@
         });
 
         document.getElementById('btnOpenAddMember').addEventListener('click', () => {
+            initCommissionCheckboxes();
             document.getElementById('memberForm').reset();
             document.getElementById('memberId').value = '';
             document.getElementById('memberDni').value = '';
@@ -2089,6 +2139,7 @@
         function openEditMemberModal(id) {
             const member = allMembers.find(m => m.id === id);
             if (!member) return;
+            initCommissionCheckboxes(member.id);
             document.getElementById('memberForm').reset();
             document.getElementById('memberId').value = member.id;
             document.getElementById('memberFullName').value = member.fullName;
@@ -2157,16 +2208,49 @@
                 }
             }
 
-            // Validación 2: Solo una persona "Experto/a en Igualdad" en todo el Consejo dentro del bienio activo
+            // Validación 2: Solo una persona "Experto/a en Igualdad" en todo el
+            // Consejo dentro del bienio activo: no se puede marcar un segundo
             if (isEquality) {
                 const existingEq = getBienniumMembers().find(m => m.isEquality && !m.cessationDate && m.id !== id);
                 if (existingEq) {
-                    const confirmChange = await showConfirm(
-                        "Reasignar Experto/a en Igualdad",
-                        `Actualmente "${existingEq.fullName}" figura como Experto/a en Igualdad. Solo puede haber una persona con esta designación en el Consejo Escolar. ¿Desea transferirle el nombramiento a ${fullName}?`
-                    );
-                    if (!confirmChange) return;
-                    await DataStore.updateMember(existingEq.id, { isEquality: false });
+                    showToast(`No se puede marcar a ${fullName} como Experto/a en Igualdad: "${existingEq.fullName}" ya ostenta esa designación en el Consejo Escolar.`, "warning");
+                    return;
+                }
+            }
+
+            // Validación 3: no se puede superar la composición de cada sector
+            // (los electos en reserva no ocupan plaza de titular)
+            if (!isCesado && !isReserve) {
+                const quota = (SECTOR_QUOTAS.find(q => q.sector === sector) || {}).max || 0;
+                let otrosTitulares = getBienniumMembers()
+                    .filter(m => m.sector === sector && !m.cessationDate && !m.isReserve && m.id !== id);
+                // Al reactivar a un cesado, quien entró por él vuelve a la reserva
+                // y libera su plaza: no computa para el límite del sector
+                if (prevMember && prevMember.cessationDate && prevMember.replacedBy) {
+                    otrosTitulares = otrosTitulares.filter(m => m.id !== prevMember.replacedBy);
+                }
+                if (otrosTitulares.length >= quota) {
+                    showToast(`Composición completa: el sector ${sector} ya tiene cubiertas sus ${quota} plazas de titular. Regístrelo como electo en reserva o cese antes a un titular.`, "warning");
+                    return;
+                }
+            }
+
+            // Validación 4: no se puede exceder la composición de las comisiones
+            // (sí pueden estar infraocupadas)
+            for (const commId of commissions) {
+                const comm = COMISIONES_DATA.find(c => c.id === commId);
+                if (!comm || !comm.cupos) continue;
+                const grupo = comm.cupos.find(g => g.sectores.includes(sector));
+                if (!grupo) {
+                    showToast(`Composición de la ${comm.nombre}: el sector ${sector} no forma parte de esta comisión.`, "warning");
+                    return;
+                }
+                const yaEnGrupo = getBienniumMembers().filter(m =>
+                    m.id !== id && !m.cessationDate && !m.isReserve &&
+                    m.commissions && m.commissions.includes(commId) && grupo.sectores.includes(m.sector)).length;
+                if (yaEnGrupo >= grupo.max) {
+                    showToast(`No se puede exceder la composición de la ${comm.nombre}: el cupo de ${grupo.etiqueta} está completo (${grupo.max} ${grupo.max === 1 ? 'plaza' : 'plazas'}).`, "warning");
+                    return;
                 }
             }
 
@@ -2194,29 +2278,18 @@
                     showToast("Ficha del miembro actualizada correctamente.", "success");
 
                     // Doble efecto del cese: si un titular activo acaba de cesar, el
-                    // siguiente electo en reserva por número de votos entra
-                    // automáticamente como titular en su lugar
+                    // siguiente electo en reserva entra automáticamente como titular
+                    // en su lugar y toma sus mismas comisiones y funciones
                     const wasActiveTitular = prevMember && !prevMember.cessationDate && !prevMember.isReserve;
                     if (wasActiveTitular && isCesado) {
-                        const nextReserve = getBienniumMembers()
-                            .filter(m => m.sector === sector && m.isReserve && !m.cessationDate && m.id !== id)
-                            .sort((a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0))[0];
-                        await DataStore.updateMember(id, { replacedBy: nextReserve ? nextReserve.id : '' });
-                        if (nextReserve) {
-                            await DataStore.updateMember(nextReserve.id, { isReserve: false });
-                            showToast(`Vacante cubierta: ${nextReserve.fullName} (${Number(nextReserve.votes) || 0} votos) ha pasado a ser miembro titular.`, 'info');
+                        const next = await transferRolesToReplacement(id, [...(prevMember.commissions || [])], Boolean(prevMember.isEquality));
+                        if (next) {
+                            showToast(`Vacante cubierta: ${next.fullName} (${Number(next.votes) || 0} votos) ha pasado a ser titular, con sus mismas comisiones y funciones.`, 'info');
                         }
                     } else if (prevMember && prevMember.cessationDate && !isCesado) {
-                        // Doble efecto de la reactivación: si se vuelve a poner activo a
-                        // un cesado, quien entró en su lugar vuelve a la reserva
-                        const replaced = prevMember.replacedBy
-                            ? getBienniumMembers().find(m => m.id === prevMember.replacedBy && !m.cessationDate && !m.isReserve)
-                            : null;
-                        await DataStore.updateMember(id, { replacedBy: '' });
-                        if (replaced) {
-                            await DataStore.updateMember(replaced.id, { isReserve: true });
-                            showToast(`${fullName} ha sido reactivado. ${replaced.fullName} vuelve automáticamente a la lista de reserva.`, 'info');
-                        }
+                        // Doble efecto de la reactivación: el reactivado recupera sus
+                        // comisiones y funciones y quien entró por él vuelve a la reserva
+                        await restoreRolesToReactivated(id);
                     }
                 } else {
                     await DataStore.addMember({ ...payload, createdAt: new Date().toISOString() });
@@ -2244,6 +2317,73 @@
         // que cubrirá la vacante en caso de cese de un titular electo
         function getSectorSuccession(sector) {
             return getElectedByVotes(sector).filter(m => m.isReserve);
+        }
+
+        // ==========================================
+        // TRASPASO Y RECUPERACIÓN DE COMISIONES Y FUNCIONES
+        // ==========================================
+        // Traspaso al cesar: el electo en reserva que entra en lugar del titular
+        // cesado toma sus mismas comisiones y funciones; lo que tenía el cesado
+        // se anota en su ficha para recuperarlo si vuelve a estar activo
+        async function transferRolesToReplacement(ceasedId, heldCommissions, heldEquality) {
+            const ceased = getBienniumMembers().find(m => m.id === ceasedId);
+            if (!ceased) return null;
+            const next = getSectorSuccession(ceased.sector).find(m => m.id !== ceasedId);
+            await DataStore.updateMember(ceasedId, {
+                heldCommissions,
+                heldEquality,
+                replacedBy: next ? next.id : ''
+            });
+            if (next) {
+                await DataStore.updateMember(next.id, {
+                    isReserve: false,
+                    commissions: [...new Set([...(next.commissions || []), ...heldCommissions])],
+                    isEquality: Boolean(next.isEquality) || heldEquality
+                });
+            }
+            return next;
+        }
+
+        // Recuperación al reactivar: el miembro reactivado recupera las
+        // comisiones y funciones que tenía al cesar; quien entró por él pierde
+        // lo heredado y vuelve a la lista de reserva
+        async function restoreRolesToReactivated(reactivatedId) {
+            const members = getBienniumMembers();
+            const m = members.find(x => x.id === reactivatedId);
+            if (!m) return null;
+
+            const heldCommissions = m.heldCommissions || [];
+            let heldEquality = Boolean(m.heldEquality);
+            const replacement = m.replacedBy
+                ? members.find(x => x.id === m.replacedBy && !x.cessationDate && !x.isReserve)
+                : null;
+
+            // Salvaguarda de la designación única de Experto/a en Igualdad: si
+            // mientras estuvo cesado la ostenta otra persona, no se recupera
+            if (heldEquality) {
+                const otroExperto = members.find(x =>
+                    x.id !== reactivatedId && x.isEquality && !x.cessationDate && (!replacement || x.id !== replacement.id));
+                if (otroExperto) heldEquality = false;
+            }
+
+            await DataStore.updateMember(reactivatedId, {
+                commissions: heldCommissions,
+                isEquality: heldEquality,
+                heldCommissions: [],
+                heldEquality: false,
+                replacedBy: ''
+            });
+            if (replacement) {
+                await DataStore.updateMember(replacement.id, {
+                    isReserve: true,
+                    commissions: (replacement.commissions || []).filter(c => !heldCommissions.includes(c)),
+                    isEquality: heldEquality ? false : Boolean(replacement.isEquality)
+                });
+                showToast(`${m.fullName} ha sido reactivado y recupera sus comisiones y funciones. ${replacement.fullName} vuelve a la lista de reserva y pierde las heredadas.`, 'info');
+            } else {
+                showToast(`${m.fullName} ha sido reactivado y recupera sus comisiones y funciones.`, 'info');
+            }
+            return replacement;
         }
 
         let ceasingMemberId = null;
@@ -2310,10 +2450,9 @@
             }
 
             // Doble efecto del cese: si un titular electo cesa, el siguiente en
-            // reserva por número de votos entra automáticamente como titular y se
-            // anota en la ficha del cesado quién entró en su lugar
+            // reserva entra automáticamente como titular y toma sus mismas
+            // comisiones y funciones
             const wasTitular = !member.isReserve;
-            const next = wasTitular ? getSectorSuccession(member.sector).find(m => m.id !== member.id) : null;
 
             try {
                 await DataStore.updateMember(member.id, {
@@ -2321,15 +2460,14 @@
                     commissions: [],
                     isReserve: false,
                     isEquality: false,
-                    replacedBy: next ? next.id : '',
                     updatedAt: new Date().toISOString()
                 });
-                if (next) {
-                    await DataStore.updateMember(next.id, { isReserve: false });
-                }
+                const next = wasTitular
+                    ? await transferRolesToReplacement(member.id, [...(member.commissions || [])], Boolean(member.isEquality))
+                    : null;
                 closeCeaseMemberModal();
                 showToast(next
-                    ? `Cese registrado. ${next.fullName} (${Number(next.votes) || 0} votos) ha pasado a ser miembro titular en su lugar.`
+                    ? `Cese registrado. ${next.fullName} (${Number(next.votes) || 0} votos) ha pasado a ser miembro titular en su lugar, con sus mismas comisiones y funciones.`
                     : 'Cese registrado correctamente.', 'info');
             } catch (err) {
                 console.error(err);
@@ -2356,7 +2494,8 @@
         }
 
         // Reactivación de un miembro cesado (por ejemplo, un cese registrado por
-        // error): quien entró en su lugar desde la reserva vuelve a esta de forma automática
+        // error): quien entró por él desde la reserva vuelve a esta de forma
+        // automática y le devuelve las comisiones y funciones heredadas
         async function handleReactivateMember(id) {
             const member = getBienniumMembers().find(m => m.id === id);
             if (!member || !member.cessationDate) return;
@@ -2366,11 +2505,23 @@
                 ? getBienniumMembers().find(m => m.id === member.replacedBy && !m.cessationDate && !m.isReserve)
                 : null;
 
+            // Si nadie entró por él, solo cabe reactivarlo si el sector no ha
+            // cubierto la plaza mientras tanto (no se supera la composición)
+            if (!replaced) {
+                const quota = (SECTOR_QUOTAS.find(q => q.sector === member.sector) || {}).max || 0;
+                const otrosTitulares = getBienniumMembers()
+                    .filter(m => m.sector === member.sector && !m.cessationDate && !m.isReserve && m.id !== id);
+                if (otrosTitulares.length >= quota) {
+                    showToast(`No se puede reactivar a "${member.fullName}": el sector ${member.sector} ya tiene cubiertas sus ${quota} plazas de titular.`, "warning");
+                    return;
+                }
+            }
+
             const confirmed = await showConfirm(
                 "Reactivar Miembro Cesado",
                 `¿Reactivar a "${member.fullName}" como miembro activo del Consejo Escolar?` +
                 (replaced
-                    ? ` "${replaced.fullName}" volverá automáticamente a la lista de reserva.`
+                    ? ` "${replaced.fullName}" volverá automáticamente a la lista de reserva y perderá las comisiones y funciones heredadas.`
                     : ' Ningún miembro volverá a la lista de reserva.')
             );
             if (!confirmed) return;
@@ -2379,13 +2530,9 @@
                 await DataStore.updateMember(id, {
                     cessationDate: '',
                     isReserve: false,
-                    replacedBy: '',
                     updatedAt: new Date().toISOString()
                 });
-                if (replaced) {
-                    await DataStore.updateMember(replaced.id, { isReserve: true });
-                }
-                showToast(`"${member.fullName}" ha sido reactivado correctamente.${replaced ? ` ${replaced.fullName} vuelve a la lista de reserva.` : ''}`, "success");
+                await restoreRolesToReactivated(id);
             } catch (err) {
                 console.error(err);
                 showToast("Error al reactivar el miembro.", "error");
@@ -2761,16 +2908,27 @@
                 // Solo miembros activos titulares pueden formar parte de comisiones
                 const membersInComm = bienniumMembers.filter(m => !m.cessationDate && !m.isReserve && m.commissions && m.commissions.includes(comm.id));
 
+                // Ocupación frente a la composición reglamentaria: las comisiones
+                // incompletas se señalan en la cabecera y detallan sus vacantes
+                const cupoTotal = (comm.cupos || []).reduce((s, g) => s + g.max, 0);
+                const completa = cupoTotal > 0 && membersInComm.length >= cupoTotal;
+                const vacantes = Math.max(0, cupoTotal - membersInComm.length);
+                const gruposOcupacion = (comm.cupos || []).map(g => ({
+                    ...g,
+                    ocupadas: membersInComm.filter(m => g.sectores.includes(m.sector)).length
+                }));
+
                 // Acordeón: cabecera siempre visible y detalle inicialmente replegado
                 const card = document.createElement('div');
                 card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden';
                 card.innerHTML = `
-                    <button type="button" class="accordion-header w-full flex items-center justify-between gap-3 p-5 text-left hover:bg-slate-50/70 transition"
+                    <button type="button" class="accordion-header w-full flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-5 text-left hover:bg-slate-50/70 transition"
                         data-target="accordion-body-${comm.id}" aria-expanded="false">
                         <span class="text-base font-bold text-emerald-900">${comm.nombre}</span>
-                        <span class="flex items-center gap-3 shrink-0">
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                                ${membersInComm.length} miembro(s)
+                        <span class="flex items-center gap-2 sm:gap-3 shrink-0">
+                            ${completa ? '' : '<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Incompleta</span>'}
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${completa ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-50 text-amber-800 border border-amber-300'}">
+                                ${membersInComm.length}/${cupoTotal} miembro(s)
                             </span>
                             <i class="fa-solid fa-chevron-down accordion-chevron text-slate-400 transition-transform duration-200"></i>
                         </span>
@@ -2780,6 +2938,24 @@
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Composición Reglamentaria</p>
                             <p class="text-xs text-slate-700 leading-relaxed">${comm.composicion}</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl ${completa ? 'bg-emerald-50 border border-emerald-200' : 'bg-amber-50 border border-amber-300'}">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                ${completa
+                                    ? 'Composición Completa'
+                                    : `Comisión Incompleta · ${vacantes} ${vacantes === 1 ? 'vacante' : 'vacantes'}`}
+                            </p>
+                            <ul class="space-y-1.5">
+                                ${gruposOcupacion.map(g => `
+                                    <li class="flex items-center justify-between gap-2 text-xs text-slate-700">
+                                        <span>${g.etiqueta}: ${g.ocupadas}/${g.max}</span>
+                                        ${g.ocupadas >= g.max
+                                            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">cubierto</span>'
+                                            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">${g.max - g.ocupadas} ${g.max - g.ocupadas === 1 ? 'vacante' : 'vacantes'}</span>`}
+                                    </li>
+                                `).join('')}
+                            </ul>
                         </div>
 
                         <div>
