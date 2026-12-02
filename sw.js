@@ -17,7 +17,7 @@
      'ce-cache-').
    ===================================================================== */
 
-const CACHE_NAME = 'ce-cache-v1.2.2';
+const CACHE_NAME = 'ce-cache-v1.2.4';
 
 /* Recursos propios de la app (rutas RELATIVAS al scope /ce/). */
 const APP_ASSETS = [
