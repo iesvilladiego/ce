@@ -286,6 +286,29 @@
             <!-- PESTAÑA 1: MIEMBROS DEL CONSEJO ESCOLAR                -->
             <!-- ====================================================== -->
             <div id="tab-miembros" class="tab-content space-y-6">
+                <!-- Acordeón de Competencias Generales (inicialmente replegado) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <button type="button" id="competenciesAccordionHeader"
+                        class="accordion-header w-full flex items-center justify-between gap-3 p-5 text-left hover:bg-slate-50/70 transition"
+                        data-target="competenciesAccordionBody" aria-expanded="false">
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-scale-balanced"></i>
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-base font-bold text-emerald-900">Competencias Generales del Consejo Escolar</span>
+                                <span class="block text-[11px] text-slate-500">Art. 127 LOE/LOMLOE y Decreto 327/2010 (Reglamento Orgánico de los IES)</span>
+                            </span>
+                        </span>
+                        <i class="fa-solid fa-chevron-down accordion-chevron text-slate-400 transition-transform duration-200"></i>
+                    </button>
+                    <div id="competenciesAccordionBody" class="accordion-body hidden p-5 pt-0 space-y-4">
+                        <div id="generalCompetenciesList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700">
+                            <!-- Se rellena dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Panel Resumen de Composición Reglamentaria -->
                 <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
@@ -409,22 +432,6 @@
                 <!-- Acordeones desplegables de cada comisión (inicialmente replegados) -->
                 <div id="commissionsDetailContainer" class="space-y-4">
                     <!-- Se rellena dinámicamente -->
-                </div>
-
-                <!-- Bloque de Competencias Generales del Consejo Escolar -->
-                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                    <div class="flex items-center gap-3 mb-4">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                            <i class="fa-solid fa-scale-balanced text-lg"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Competencias Generales del Consejo Escolar de Centro</h3>
-                            <p class="text-xs text-slate-500">Art. 127 LOE/LOMLOE y Decreto 327/2010 (Reglamento Orgánico de los IES en Andalucía)</p>
-                        </div>
-                    </div>
-                    <div id="generalCompetenciesList" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700">
-                        <!-- Se rellena dinámicamente -->
-                    </div>
                 </div>
             </div>
 
@@ -2528,6 +2535,18 @@
                 container.appendChild(card);
             });
         }
+
+        // Acordeón de Competencias Generales (replegado inicialmente)
+        document.getElementById('competenciesAccordionHeader').addEventListener('click', () => {
+            const header = document.getElementById('competenciesAccordionHeader');
+            const body = document.getElementById(header.dataset.target);
+            if (!body) return;
+            const willOpen = body.classList.contains('hidden');
+            body.classList.toggle('hidden', !willOpen);
+            header.setAttribute('aria-expanded', String(willOpen));
+            const chevron = header.querySelector('.accordion-chevron');
+            if (chevron) chevron.classList.toggle('rotate-180', willOpen);
+        });
 
         // Desplegar/replegar cada comisión desde su cabecera (delegado: sobrevive a re-renderizados)
         document.getElementById('commissionsDetailContainer').addEventListener('click', (e) => {
