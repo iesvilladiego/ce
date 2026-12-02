@@ -240,6 +240,7 @@
                             <select id="activeBienniumSelect" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer">
                                 <option value="2026-2028" class="text-slate-900">2026-2028</option>
                             </select>
+                            <span id="bienniumChip" class="hidden text-white text-xs font-bold px-1" title="Bienio en curso según la fecha de constitución">2026-2028</span>
                             <button id="btnManageBiennium" title="Configurar bienio y fecha de constitución" class="hidden ml-1 px-1.5 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-emerald-100 text-[11px] transition">
                                 <i class="fa-solid fa-gear"></i>
                             </button>
@@ -1560,6 +1561,18 @@
             document.getElementById('navTabInformes').classList.toggle('hidden', !isAdmin);
             document.getElementById('adminMemberActions').classList.toggle('hidden', !isAdmin);
             document.getElementById('btnManageBiennium').classList.toggle('hidden', !isAdmin);
+            // El perfil de consulta no puede cambiar el bienio: solo ve un chip
+            // con el bienio en curso según la fecha (y se re-posiciona en él)
+            const bienniumSelect = document.getElementById('activeBienniumSelect');
+            const bienniumChip = document.getElementById('bienniumChip');
+            bienniumSelect.classList.toggle('hidden', !isAdmin);
+            bienniumChip.classList.toggle('hidden', isAdmin);
+            if (!isAdmin) {
+                activeBiennium = computeCurrentBiennium();
+                bienniumChip.textContent = activeBiennium;
+                updateBienniumHeaderInfo();
+                refreshAllViews();
+            }
             document.querySelectorAll('.admin-col').forEach(el => el.classList.toggle('hidden', !isAdmin));
             // El perfil de consulta no ve la tabla de miembros: pulsa las tarjetas de sector
             document.getElementById('membersListSection').classList.toggle('hidden', !isAdmin);
