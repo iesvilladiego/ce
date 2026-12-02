@@ -2,8 +2,20 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gestión Consejo Escolar - IES Virgen de Villadiego</title>
+    <!-- Descripción y color temático (multiplataforma / PWA) -->
+    <meta name="description" content="Gestión del Consejo Escolar del IES Virgen de Villadiego (Peñaflor): composición por sectores, comisiones, censo electoral de Séneca, votaciones y actas.">
+    <meta name="theme-color" content="#065f46">
+    <!-- Instalable como app (PWA): manifiesto e iconos -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Consejo Escolar">
+    <meta name="application-name" content="Consejo Escolar">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Fuente Inter -->
@@ -15,6 +27,19 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
+        }
+        /* Multiplataforma: respetar áreas seguras (notch / barras del sistema) */
+        .safe-inset-top { padding-top: env(safe-area-inset-top, 0px); }
+        .safe-inset-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .safe-inset-x {
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+        /* Mejor experiencia táctil en móviles: objetivo mínimo de 44px */
+        @media (pointer: coarse) {
+            button, select, a, input[type="checkbox"], input[type="date"] { min-height: 44px; }
+            .accordion-header { min-height: 56px; }
+            input[type="checkbox"] { min-width: 44px; }
         }
         /* Estilos específicos para impresión de informes */
         @media print {
@@ -193,7 +218,7 @@
     <!-- ========================================================== -->
     <div id="appView" class="hidden flex-1 flex flex-col">
         <!-- Barra Superior -->
-        <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-30 no-print">
+        <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-30 no-print safe-inset-top safe-inset-x">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center justify-between h-16">
                     <!-- Logo y Nombre del Centro -->
@@ -203,7 +228,7 @@
                         </div>
                         <div>
                             <h1 class="text-base sm:text-lg font-bold leading-tight">IES Virgen de Villadiego</h1>
-                            <p class="text-[11px] text-emerald-200 hidden sm:block">Consejo Escolar · Peñaflor (Sevilla)</p>
+                            <p class="text-[11px] text-emerald-200 hidden sm:block">Consejo Escolar · Peñaflor <span id="appVersionChip" class="ml-1.5 px-1.5 py-0.5 rounded-md bg-emerald-700/80 border border-emerald-500/40 text-emerald-100 font-mono font-semibold align-middle" title="Versión de la aplicación">v…</span></p>
                         </div>
                     </div>
 
@@ -300,8 +325,8 @@
                     </div>
                 </div>
 
-                <!-- Filtros y Listado de Miembros -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Filtros y Listado de Miembros (oculto para el perfil de consulta: solo tarjetas de sector) -->
+                <div id="membersListSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center bg-slate-50/70">
                         <div class="relative flex-1 max-w-md">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
@@ -815,6 +840,96 @@
     </div>
 
     <!-- ========================================================== -->
+    <!-- MODAL: EDITAR USUARIO (cambio de contraseña doble)         -->
+    <!-- ========================================================== -->
+    <div id="editUserModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3.5 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i class="fa-solid fa-user-pen"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Editar Usuario</h3>
+                        <p class="text-xs text-slate-500">Datos de acceso y privilegio</p>
+                    </div>
+                </div>
+                <button type="button" id="btnCloseEditUserModal" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="editUserForm" class="space-y-4">
+                <input type="hidden" id="editUserId">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nombre completo</label>
+                    <input type="text" id="editUserFullName" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Usuario IdeA</label>
+                    <input type="text" id="editUserIdea" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nivel de Privilegio</label>
+                    <select id="editUserRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                        <option value="usuario">Usuario (Solo composición, comisiones y funciones)</option>
+                        <option value="admin">Administrador (Gestión total y alta de usuarios)</option>
+                    </select>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cambiar contraseña (opcional)</p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva contraseña</label>
+                        <input type="password" id="editUserPass" autocomplete="new-password" placeholder="Mínimo 4 caracteres"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Repetir nueva contraseña</label>
+                        <input type="password" id="editUserPass2" autocomplete="new-password" placeholder="Debe coincidir con la anterior"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                    </div>
+                    <p class="text-[11px] text-slate-500">Deje ambos campos vacíos para mantener la contraseña actual.</p>
+                </div>
+
+                <p id="editUserError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" id="btnCancelEditUserModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: LISTADO DE MIEMBROS (sector o comisión)             -->
+    <!-- ========================================================== -->
+    <div id="listMembersModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3.5 mb-4">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="listMembersTitle" class="text-base font-bold text-slate-900 truncate">Miembros</h3>
+                        <p id="listMembersSubtitle" class="text-xs text-slate-500"></p>
+                    </div>
+                </div>
+                <button type="button" id="btnCloseListMembersModal" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg shrink-0">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="listMembersBody" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
+                <!-- Se rellena dinámicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
     <!-- LÓGICA DE APLICACIÓN Y CONEXIÓN FIREBASE (ES MODULE)       -->
     <!-- ========================================================== -->
     <script type="module">
@@ -878,6 +993,19 @@
                     await rtdbRemove(rtdbRef(rtdb, `consejo_usuarios/${id}`));
                 } else {
                     allUsers = allUsers.filter(u => u.id !== id);
+                    localStorage.setItem('iesvdv_users', JSON.stringify(allUsers));
+                    syncLocalState();
+                }
+            },
+            async updateUser(id, userObj) {
+                // Se normaliza como registro propio de la app (también si era heredado)
+                const payload = { ...userObj, appSource: APP_TAG, recordType: 'user' };
+                if (storageMode === 'firestore') {
+                    await updateDoc(getUserDoc(id), payload);
+                } else if (storageMode === 'rtdb') {
+                    await rtdbSet(rtdbRef(rtdb, `consejo_usuarios/${id}`), payload);
+                } else {
+                    allUsers = allUsers.map(u => u.id === id ? { ...u, ...payload } : u);
                     localStorage.setItem('iesvdv_users', JSON.stringify(allUsers));
                     syncLocalState();
                 }
@@ -1409,14 +1537,8 @@
             enterApp();
         });
 
-        function enterApp() {
-            document.getElementById('loginView').classList.add('hidden');
-            document.getElementById('appView').classList.remove('hidden');
-
-            // Posicionarse automáticamente en el bienio en curso (cambiable desde el desplegable)
-            activeBiennium = computeCurrentBiennium();
-            renderBienniumSelector();
-
+        // Visibilidad de la interfaz según el rol del usuario activo
+        function applyRoleVisibility() {
             const isAdmin = currentUserSession.role === 'admin';
             document.getElementById('currentUserDisplay').textContent = currentUserSession.fullName || currentUserSession.ideaUser;
             const badge = document.getElementById('currentRoleBadge');
@@ -1425,14 +1547,15 @@
                 ? 'inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-400 text-amber-950'
                 : 'inline-block mt-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-700 text-emerald-100';
 
-            // Visibilidad de pestaña de Usuarios y botones de edición
+            // El usuario de consulta solo ve la composición del Consejo Escolar
+            // (tarjetas de sector), sus Comisiones y sus funciones
             document.getElementById('navTabUsuarios').classList.toggle('hidden', !isAdmin);
-            // El usuario de consulta solo ve la composición del Consejo Escolar,
-            // sus Comisiones y sus funciones (sin informes ni gestión)
             document.getElementById('navTabInformes').classList.toggle('hidden', !isAdmin);
             document.getElementById('adminMemberActions').classList.toggle('hidden', !isAdmin);
             document.getElementById('btnManageBiennium').classList.toggle('hidden', !isAdmin);
             document.querySelectorAll('.admin-col').forEach(el => el.classList.toggle('hidden', !isAdmin));
+            // El perfil de consulta no ve la tabla de miembros: pulsa las tarjetas de sector
+            document.getElementById('membersListSection').classList.toggle('hidden', !isAdmin);
 
             if (isAdmin) {
                 renderUsersTable();
@@ -1440,7 +1563,17 @@
                        !document.getElementById('tab-informes').classList.contains('hidden')) {
                 switchTab('miembros');
             }
+        }
 
+        function enterApp() {
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('appView').classList.remove('hidden');
+
+            // Posicionarse automáticamente en el bienio en curso (cambiable desde el desplegable)
+            activeBiennium = computeCurrentBiennium();
+            renderBienniumSelector();
+
+            applyRoleVisibility();
             refreshAllViews();
             showToast(`Bienvenido/a, ${currentUserSession.fullName || currentUserSession.ideaUser}`, 'success');
         }
@@ -1613,10 +1746,11 @@
                 }
 
                 const card = document.createElement('div');
-                card.className = `p-3.5 rounded-xl border transition ${
+                card.className = `p-3.5 rounded-xl border transition cursor-pointer hover:shadow-md hover:border-emerald-300 active:scale-[0.98] ${
                     isOver ? 'bg-red-50 border-red-200' :
                     isComplete ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'
                 }`;
+                card.title = `Ver miembros del sector ${q.sector}`;
                 // Cupo incompleto: parpadeo suave hasta alcanzar la ocupación establecida
                 if (count < q.max) card.classList.add('quota-underfilled');
                 card.innerHTML = `
@@ -1628,7 +1762,10 @@
                         }">${count}/${q.max}</span>
                     </div>
                     <p class="text-[11px] text-slate-500 leading-snug">${q.detail}${extraNote}</p>
+                    <p class="text-[10px] text-emerald-700 font-semibold mt-1.5 ${currentUserSession?.role === 'admin' ? 'hidden' : ''}"><i class="fa-solid fa-hand-pointer mr-0.5"></i>Pulse para ver los miembros</p>
                 `;
+                // Pulsar la tarjeta: modal con los miembros de ese sector
+                card.addEventListener('click', () => openSectorMembersModal(q.sector));
                 grid.appendChild(card);
             });
 
@@ -2379,9 +2516,9 @@
                             ${membersInComm.length > 0 ? `
                                 <div class="flex flex-wrap gap-1.5">
                                     ${membersInComm.map(m => `
-                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium">
+                                        <button type="button" data-comm="${comm.id}" class="comm-member-chip px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium hover:bg-emerald-100 hover:border-emerald-300 active:scale-95 transition" title="Ver miembros de la comisión">
                                             ${m.fullName} <span class="text-emerald-600 text-[10px]">(${m.sector})</span>
-                                        </span>
+                                        </button>
                                     `).join('')}
                                 </div>
                             ` : `<p class="text-xs text-slate-400 italic">Ningún miembro remitido aún a esta comisión.</p>`}
@@ -2394,6 +2531,12 @@
 
         // Desplegar/replegar cada comisión desde su cabecera (delegado: sobrevive a re-renderizados)
         document.getElementById('commissionsDetailContainer').addEventListener('click', (e) => {
+            // Chip de miembro: abrir modal con los miembros remitidos a esa comisión
+            const chip = e.target.closest('.comm-member-chip');
+            if (chip) {
+                openCommissionMembersModal(chip.dataset.comm);
+                return;
+            }
             const header = e.target.closest('.accordion-header');
             if (!header) return;
             const body = document.getElementById(header.dataset.target);
@@ -2739,11 +2882,16 @@
                             }">${u.role === 'admin' ? 'Administrador' : 'Usuario'}</span>
                         </td>
                         <td class="py-3 px-4 text-right">
-                            ${!isSelf ? `
-                                <button data-del-user="${u.id}" class="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition" title="Eliminar usuario">
-                                    <i class="fa-solid fa-trash-can"></i>
+                            <div class="flex items-center justify-end gap-1">
+                                <button data-edit-user="${u.id}" class="p-2 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition" title="Editar usuario">
+                                    <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
-                            ` : '<span class="text-xs text-slate-400">Activo</span>'}
+                                ${!isSelf ? `
+                                    <button data-del-user="${u.id}" class="p-2 rounded-lg text-slate-500 hover:text-red-700 hover:bg-red-50 transition" title="Eliminar usuario">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                ` : '<span class="text-xs text-slate-400 ml-1">Activo</span>'}
+                            </div>
                         </td>
                     </tr>
                 `;
@@ -2759,6 +2907,11 @@
                     await DataStore.deleteUser(target.id);
                     showToast("Usuario eliminado correctamente.", "info");
                 });
+            });
+
+            // Editar usuario (datos, privilegio y contraseña con doble introducción)
+            tbody.querySelectorAll('[data-edit-user]').forEach(btn => {
+                btn.addEventListener('click', () => openEditUserModal(btn.dataset.editUser));
             });
         }
 
@@ -2791,11 +2944,202 @@
             }
         });
 
+        // ============================================================
+        // MODAL: LISTADO DE MIEMBROS (sector o comisión)
+        // ============================================================
+        function openMembersModal(title, subtitle, members) {
+            document.getElementById('listMembersTitle').textContent = title;
+            document.getElementById('listMembersSubtitle').textContent = subtitle;
+            const body = document.getElementById('listMembersBody');
+            if (!members || members.length === 0) {
+                body.innerHTML = `<p class="text-sm text-slate-400 italic text-center py-6">No hay miembros que mostrar.</p>`;
+            } else {
+                body.innerHTML = members.map(m => `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-slate-800 truncate">${m.fullName}</p>
+                            <p class="text-[11px] text-slate-500">${m.sector}${m.isReserve ? ' · Reserva' : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                m.condition === 'Nato' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' :
+                                m.condition === 'Designado' ? 'bg-blue-50 text-blue-800 border border-blue-200' :
+                                'bg-amber-50 text-amber-800 border border-amber-200'
+                            }">${m.condition || 'Electo'}</span>
+                            ${m.condition === 'Electo' ? `<span class="text-xs font-bold text-slate-600"><i class="fa-solid fa-check-to-slot text-emerald-600 mr-1"></i>${Number(m.votes) || 0}</span>` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            const modal = document.getElementById('listMembersModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeListMembersModal() {
+            const modal = document.getElementById('listMembersModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('btnCloseListMembersModal').addEventListener('click', closeListMembersModal);
+        document.getElementById('listMembersModal').addEventListener('click', (e) => {
+            if (e.target.id === 'listMembersModal') closeListMembersModal();
+        });
+
+        // Miembros de un sector (mismo criterio que las tarjetas de cupo)
+        function openSectorMembersModal(sector) {
+            const bienniumMembers = getBienniumMembers();
+            const isAmpaMember = m => m.sector === 'AMPA' || Boolean(m.isAmpa);
+            let list;
+            if (sector === 'AMPA') {
+                list = bienniumMembers.filter(m => isAmpaMember(m) && !m.cessationDate);
+            } else if (sector === 'Padres y Madres') {
+                list = bienniumMembers.filter(m => m.sector === 'Padres y Madres' && !isAmpaMember(m) && !m.cessationDate);
+            } else {
+                list = bienniumMembers.filter(m => m.sector === sector && !m.cessationDate);
+            }
+            const titulares = list.filter(m => !m.isReserve).length;
+            const reservas = list.filter(m => m.isReserve).length;
+            openMembersModal(
+                `Sector: ${sector}`,
+                `${titulares} titular(es)${reservas ? ` · ${reservas} en reserva` : ''}`,
+                list
+            );
+        }
+
+        // Miembros remitidos a una comisión (chips de cada acordeón)
+        function openCommissionMembersModal(commId) {
+            const comm = COMISIONES_DATA.find(c => c.id === commId);
+            if (!comm) return;
+            const bienniumMembers = getBienniumMembers();
+            const list = bienniumMembers.filter(m => !m.cessationDate && !m.isReserve && m.commissions && m.commissions.includes(commId));
+            openMembersModal(`Comisión: ${comm.nombre}`, `${list.length} miembro(s) remitido(s)`, list);
+        }
+
+        // ============================================================
+        // EDICIÓN DE USUARIOS (contraseña introducida dos veces)
+        // ============================================================
+        let editingUserId = null;
+
+        function openEditUserModal(id) {
+            const pool = [...allUsers, ...legacyUsers];
+            const u = pool.find(x => x.id === id);
+            if (!u) return;
+            editingUserId = id;
+            document.getElementById('editUserId').value = id;
+            document.getElementById('editUserFullName').value = u.fullName || u.nombre || u.username || u.user || '';
+            document.getElementById('editUserIdea').value = u.ideaUser || u.idea || u.username || u.user || '';
+            document.getElementById('editUserRole').value = u.role === 'admin' ? 'admin' : 'usuario';
+            document.getElementById('editUserPass').value = '';
+            document.getElementById('editUserPass2').value = '';
+            hideEditUserError();
+            const modal = document.getElementById('editUserModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditUserModal() {
+            const modal = document.getElementById('editUserModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingUserId = null;
+        }
+
+        function showEditUserError(msg) {
+            const el = document.getElementById('editUserError');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function hideEditUserError() {
+            const el = document.getElementById('editUserError');
+            el.textContent = '';
+            el.classList.add('hidden');
+        }
+
+        document.getElementById('btnCloseEditUserModal').addEventListener('click', closeEditUserModal);
+        document.getElementById('btnCancelEditUserModal').addEventListener('click', closeEditUserModal);
+        document.getElementById('editUserModal').addEventListener('click', (e) => {
+            if (e.target.id === 'editUserModal') closeEditUserModal();
+        });
+
+        document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (currentUserSession?.role !== 'admin' || !editingUserId) return;
+
+            const fullName = document.getElementById('editUserFullName').value.trim();
+            const ideaUser = document.getElementById('editUserIdea').value.trim().toLowerCase();
+            const role = document.getElementById('editUserRole').value;
+            const pass1 = document.getElementById('editUserPass').value;
+            const pass2 = document.getElementById('editUserPass2').value;
+            hideEditUserError();
+
+            // La contraseña solo cambia si se introduce: ambas veces deben coincidir
+            let password = null;
+            if (pass1 || pass2) {
+                if (pass1.length < 4) return showEditUserError('La nueva contraseña debe tener al menos 4 caracteres.');
+                if (pass1 !== pass2) return showEditUserError('Las contraseñas introducidas no coinciden.');
+                password = btoa(pass1);
+            }
+
+            const pool = [...allUsers, ...legacyUsers];
+            const clash = pool.some(u => u.id !== editingUserId &&
+                String(u.ideaUser || u.idea || u.username || u.user || '').trim().toLowerCase() === ideaUser);
+            if (clash) return showEditUserError('Ese usuario IdeA ya pertenece a otra cuenta.');
+
+            try {
+                const payload = { fullName, ideaUser, role, updatedAt: new Date().toISOString() };
+                if (password) payload.password = password;
+                await DataStore.updateUser(editingUserId, payload);
+
+                // Si el admin edita su propia cuenta, refrescar sesión y visibilidad
+                if (editingUserId === currentUserSession?.id) {
+                    currentUserSession = { ...currentUserSession, ...payload };
+                    applyRoleVisibility();
+                }
+                closeEditUserModal();
+                showToast(`Usuario IdeA "${ideaUser}" actualizado.`, 'success');
+            } catch (err) {
+                showEditUserError('Error al guardar los cambios del usuario.');
+            }
+        });
+
+        // ============================================================
+        // VERSIÓN DE LA APP: extraída del service worker (sw.js)
+        // ============================================================
+        const FALLBACK_APP_VERSION = '1.1.0';
+        async function initAppVersion() {
+            const chip = document.getElementById('appVersionChip');
+            let version = FALLBACK_APP_VERSION;
+            try {
+                const resp = await fetch('sw.js', { cache: 'no-store' });
+                if (resp.ok) {
+                    const text = await resp.text();
+                    const match = text.match(/ce-cache-v(\d+(?:\.\d+)+)/i) ||
+                                  text.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/i);
+                    if (match) version = match[1];
+                }
+            } catch (err) {
+                // sw.js no accesible (p. ej. archivo suelto en local): versión de respaldo
+            }
+            chip.textContent = `v${version}`;
+            chip.title = `Versión de la aplicación: ${version}`;
+        }
+
+        // Registro del service worker (requiere servir la app por http/https)
+        if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
         // Inicialización al cargar la página
         window.addEventListener('DOMContentLoaded', () => {
             initCommissionCheckboxes();
             updateReportSubFilters();
             initFirebaseConnection();
+            initAppVersion();
         });
     </script>
 </body>
