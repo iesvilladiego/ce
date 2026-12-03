@@ -1258,6 +1258,28 @@
             { sector: 'Ayuntamiento', max: 1, detail: '1 concejal o representante municipal' }
         ];
 
+        // Colores pastel por sector: todos los listados de miembros del Consejo
+        // (tabla principal, modales de sector y comisión, comisiones e informes)
+        // comparten el mismo fondo por sector para reconocerlo de un vistazo
+        const SECTOR_PASTEL = {
+            'Equipo Directivo': { bg: 'bg-sky-100/70', border: 'border-sky-200' },
+            'Profesorado': { bg: 'bg-emerald-100/50', border: 'border-emerald-200' },
+            'Padres y Madres': { bg: 'bg-rose-100/70', border: 'border-rose-200' },
+            'AMPA': { bg: 'bg-orange-100/70', border: 'border-orange-200' },
+            'Alumnado': { bg: 'bg-violet-100/60', border: 'border-violet-200' },
+            'PAS': { bg: 'bg-amber-100/70', border: 'border-amber-200' },
+            'Ayuntamiento': { bg: 'bg-teal-100/70', border: 'border-teal-200' }
+        };
+
+        // Color pastel del sector de un miembro: la AMPA agrupa el sector propio
+        // y los registros antiguos guardados en "Padres y Madres" con designación
+        // AMPA; gris neutro si el sector no consta
+        function sectorPastel(m) {
+            if (!m) return { bg: 'bg-slate-100/70', border: 'border-slate-200' };
+            if (m.sector === 'AMPA' || m.isAmpa) return SECTOR_PASTEL['AMPA'];
+            return SECTOR_PASTEL[m.sector] || { bg: 'bg-slate-100/70', border: 'border-slate-200' };
+        }
+
         const COMISIONES_DATA = [
             {
                 id: 'permanente',
@@ -1968,7 +1990,7 @@
                 }).join('');
 
                 const tr = document.createElement('tr');
-                tr.className = `transition ${isCesado ? 'bg-slate-100/70 opacity-75' : isReserve ? 'bg-amber-50/30 hover:bg-amber-50/60' : 'hover:bg-slate-50/90'}`;
+                tr.className = `transition ${sectorPastel(m).bg} hover:brightness-95 ${isCesado ? 'opacity-60' : ''}`;
                 tr.innerHTML = `
                     <td class="py-3.5 px-4">
                         <div class="font-semibold flex items-center gap-2 ${isCesado ? 'text-slate-500 line-through' : 'text-slate-900'}">
@@ -2969,11 +2991,13 @@
                             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Miembros Remitidos Actualmente</p>
                             ${membersInComm.length > 0 ? `
                                 <div class="flex flex-wrap gap-1.5">
-                                    ${membersInComm.map(m => `
-                                        <button type="button" data-comm="${comm.id}" class="comm-member-chip px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-medium hover:bg-emerald-100 hover:border-emerald-300 active:scale-95 transition" title="Ver miembros de la comisión">
-                                            ${m.fullName} <span class="text-emerald-600 text-[10px]">(${m.sector})</span>
+                                    ${membersInComm.map(m => {
+                                        const pastel = sectorPastel(m);
+                                        return `
+                                        <button type="button" data-comm="${comm.id}" class="comm-member-chip px-2.5 py-1 rounded-lg ${pastel.bg} border ${pastel.border} text-slate-900 text-xs font-medium hover:brightness-95 active:scale-95 transition" title="Ver miembros de la comisión">
+                                            ${m.fullName} <span class="text-slate-500 text-[10px]">(${m.sector})</span>
                                         </button>
-                                    `).join('')}
+                                    `;}).join('')}
                                 </div>
                             ` : `<p class="text-xs text-slate-400 italic">Ningún miembro remitido aún a esta comisión.</p>`}
                         </div>
@@ -3211,7 +3235,7 @@
                             </thead>
                             <tbody>
                                 ${filteredMembers.length > 0 ? filteredMembers.map((m, idx) => `
-                                    <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+                                    <tr class="${sectorPastel(m).bg}">
                                         <td class="py-2 px-3 border border-slate-300 text-center font-semibold">${idx + 1}</td>
                                         <td class="py-2 px-3 border border-slate-300 font-semibold text-slate-900">
                                             ${m.fullName}
@@ -3253,7 +3277,7 @@
                                     const commNames = (m.commissions || []).map(cid => COMISIONES_DATA.find(c => c.id === cid)?.nombre).filter(Boolean).join(', ');
                                     const statusNote = m.cessationDate ? ` [Cesado: ${m.cessationDate}]` : m.isReserve ? ' [Reserva]' : '';
                                     return `
-                                        <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}">
+                                        <tr class="${sectorPastel(m).bg}">
                                             <td class="py-2 px-3 border border-slate-300 text-center font-semibold">${idx + 1}</td>
                                             <td class="py-2 px-3 border border-slate-300 font-semibold text-slate-900">
                                                 ${m.fullName}
@@ -3417,8 +3441,10 @@
             document.getElementById('listMembersTitle').textContent = title;
             document.getElementById('listMembersSubtitle').textContent = subtitle;
             const body = document.getElementById('listMembersBody');
-            const memberRow = m => `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+            const memberRow = m => {
+                const pastel = sectorPastel(m);
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${pastel.border} ${pastel.bg}">
                         <div class="min-w-0">
                             <p class="text-sm font-semibold text-slate-800 truncate">${m.fullName}</p>
                             <p class="text-[11px] text-slate-500">${m.sector}${m.isReserve ? ' · Reserva' : ''}</p>
@@ -3433,6 +3459,7 @@
                         </div>
                     </div>
                 `;
+            };
             // Los suplentes (electos en reserva) empiezan ocultos: solo se
             // muestran al pulsar el botón, si el sector tiene alguno
             const renderBody = (showReserves) => {
